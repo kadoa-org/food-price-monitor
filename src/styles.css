@@ -166,7 +166,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,su
 .table-intro{margin:0 0 15px}.download-intro{margin:0 0 20px;font-size:19px;line-height:25px}
 
 /* Key figures on a detail page: one grey row, a figure per cell, divided by thin rules. */
-.key-figures{margin:0 0 50px}.key-figures__context{font-size:16px;margin:15px 0 0;max-width:80ch}
+.key-figures{margin:0 0 50px}.key-figures__context{font-size:16px;color:var(--gov-secondary);margin:0 0 15px;max-width:80ch}
 .key-figures__row{display:grid;grid-template-columns:repeat(var(--key-columns),minmax(0,1fr));margin:0;background:var(--gov-grey-bg)}
 .key-figures__item{padding:15px 20px;min-width:0}
 /* Each figure spans three rows shared with its neighbours, so values stay level when a label wraps. */
@@ -175,14 +175,18 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,su
 .key-figures__label{margin:0 0 4px;font-size:16px;color:var(--gov-secondary)}
 .key-figures__value{margin:0;font-size:24px;line-height:1.2;font-variant-numeric:tabular-nums}
 .key-figures__value .change-tag{font-size:19px}
-.key-figures__value a{color:var(--gov-link,#1d70b8);text-underline-offset:3px}
+.key-figures__value a,.key-figures__value a:visited{color:var(--gov-link,#1d70b8);text-underline-offset:3px}
 .change-tag--small{padding:1px 5px 2px;font-size:14px;line-height:17px;gap:2px}.change-tag--small .change-tag__arrow{font-size:14px}
 .key-figures__note{margin:4px 0 0;font-size:16px;color:var(--gov-secondary)}
+/* Phones: one figure per full-width row, label above, value and note on one line, so a name or a note never wraps
+   inside a half-width cell and rows never leave gaps to line up with a neighbour. */
 @media (max-width:640px){
-  .key-figures__row{grid-template-columns:repeat(2,minmax(0,1fr))}
-  .key-figures__item:nth-child(odd){border-left:0}
-  .key-figures__item:nth-child(n+3){border-top:1px solid var(--gov-border)}
-  .key-figures__row--odd{grid-template-columns:1fr}.key-figures__row--odd .key-figures__item{border-left:0}.key-figures__row--odd .key-figures__item+.key-figures__item{border-top:1px solid var(--gov-border)}
+  .key-figures__row{grid-template-columns:1fr}
+  .key-figures__item{display:flex;flex-wrap:wrap;align-items:baseline;column-gap:10px;grid-row:auto;padding:15px}
+  .key-figures__item+.key-figures__item{border-left:0;border-top:1px solid var(--gov-border)}
+  .key-figures__label{flex-basis:100%}
+  .key-figures__value{font-size:21px}
+  .key-figures__note{margin:0}
 }
 
 .section-heading{margin:0 0 15px}.section-heading h2{font-size:24px;font-weight:700;line-height:1.25;margin:0 0 8px}.section-heading__desc{font-size:16px;font-style:italic;color:var(--gov-secondary);margin:0 0 8px}.section-heading__date{font-size:16px;color:var(--gov-secondary);margin:0}

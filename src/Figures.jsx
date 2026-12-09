@@ -22,12 +22,13 @@ export function ChangeTag({ value, children, unit = '%', size }) {
 
 // A single row of key figures for a detail page: a label, one value and a short note per cell, with the metric and
 // date folded into one note, because a page about one product needs the answer at a glance, not a second table above
-// the chart. Opens with a "Headlines" heading; `context` is the short summary printed under the panel.
+// the chart. Opens with a "Headlines" heading; `context` is the short summary above the panel.
 export function KeyFigures({ heading = 'Headlines', description, date, context, items }) {
   const shown = items.filter(Boolean);
   if (!shown.length) return null;
   return <section className="key-figures">
     <SectionHeading description={description} date={date}>{heading}</SectionHeading>
+    {context && <p className="key-figures__context">{context}</p>}
     <dl className={`key-figures__row${shown.length % 2 ? ' key-figures__row--odd' : ''}`} style={{ '--key-columns': shown.length }}>
       {shown.map((f) => <div className="key-figures__item" key={f.label} title={f.title}>
         <dt className="key-figures__label">{f.label}</dt>
@@ -35,7 +36,6 @@ export function KeyFigures({ heading = 'Headlines', description, date, context, 
         {f.note && <dd className="key-figures__note">{f.note}</dd>}
       </div>)}
     </dl>
-    {context && <p className="key-figures__context">{context}</p>}
   </section>;
 }
 
