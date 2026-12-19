@@ -169,6 +169,8 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,su
 .key-figures{margin:0 0 50px}.key-figures__context{font-size:16px;color:var(--gov-secondary);margin:0 0 15px;max-width:80ch}
 .key-figures__row{display:grid;grid-template-columns:repeat(var(--key-columns),minmax(0,1fr));margin:0;background:var(--gov-grey-bg)}
 .key-figures__item{padding:15px 20px;min-width:0}
+/* Each cell keeps its label, value and note on one line each; a text too long for the cell is cut, not wrapped. */
+.key-figures__label,.key-figures__value,.key-figures__note{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 /* Each figure spans three rows shared with its neighbours, so values stay level when a label wraps. */
 .key-figures__item{display:grid;grid-row:span 3;grid-template-rows:subgrid;align-content:start}
 .key-figures__item+.key-figures__item{border-left:1px solid var(--gov-border)}

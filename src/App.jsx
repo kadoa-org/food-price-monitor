@@ -240,7 +240,7 @@ function Commodity({ page }) {
     return rows.map((r) => [r.date, Number(((base * at(r.date)) / c0).toFixed(3))]);
   })();
   return <>
-    <div className="hero detail-hero"><div><h1 className="dk-h1">{page.title}</h1><p className="lede">{page.summary.description}</p><p className="dk-hint">{number(page.summary.seriesCount)} {page.summary.seriesCount === 1 ? 'product' : 'products'} in {page.summary.markets} {page.summary.markets === 1 ? 'market' : 'markets'}, {dateLabel(page.summary.firstDate)} to {dateLabel(page.summary.lastDate)}.</p></div><Download slug={page.summary.slug} common={page.common} /></div>
+    <div className="hero detail-hero"><div><h1 className="dk-h1">{page.title}</h1><p className="lede">{page.summary.description}</p><p className="dk-hint">{number(page.summary.seriesCount)} {page.summary.seriesCount === 1 ? 'product' : 'products'} in {page.summary.markets} {page.summary.markets === 1 ? 'market' : 'markets'}, {dateLabel(page.summary.firstDate)} to {dateLabel(page.summary.lastDate)}.</p></div></div>
     <div className="filters">
       <Choice label="Market" value={market} options={markets.map((m) => ({ value: m, label: m, disabled: allSeries.length < page.seriesTotal && !allSeries.some((s) => marketKey(s) === m) }))} onChange={changeMarket} />
       <Choice label="Package" value={pack} options={packs.map((p) => ({ value: p, label: p }))} onChange={changePack} />
@@ -248,7 +248,7 @@ function Commodity({ page }) {
     </div>
     {/* One row of figures above the chart card: where the price is, how it moved, and its range over the year. */}
     {summary && <KeyFigures items={[
-      { label: 'Latest', value: quote(summary.latest), note: `${dateLabel(summary.latest.date)}, ${unit}` },
+      { label: 'Latest', value: quote(summary.latest), note: dateLabel(summary.latest.date) },
       { label: '4-week change', value: summary.monthAgo ? <ChangeTag value={summary.monthChange} /> : '–', note: summary.monthAgo ? `From ${quote(summary.monthAgo)}` : 'No quote to compare' },
       { label: 'Year change', value: summary.yearAgo ? <ChangeTag value={summary.yearChange} /> : '–', note: summary.yearAgo ? `From ${quote(summary.yearAgo)}` : 'No quote to compare' },
       summary.yearLow && summary.yearHigh && { label: '12-month range', value: `${money(summary.yearLow.low ?? summary.yearLow.high ?? summary.yearLow.advertised_average)} to ${money(summary.yearHigh.high ?? summary.yearHigh.low ?? summary.yearHigh.advertised_average)}`, note: 'Lowest and highest quote' },
