@@ -87,6 +87,12 @@ function seo(page, path) {
       : 'US food prices in October 2026 from the BLS consumer price index.';
     crumbs.push({ name: 'Insights', url: `${SITE}/food-prices/insights` }, { name: 'Food prices, October 2026', url: canonical });
     ld = [{ '@context': 'https://schema.org', '@type': 'Article', headline: title, description, url: canonical, dateModified: updated, keywords: ['food prices october 2026', 'cpi october 2026 food', 'beef prices', 'food inflation', 'grocery prices'], author: { '@type': 'Organization', name: 'Kadoa', url: SITE }, publisher: { '@type': 'Organization', name: 'Kadoa', url: SITE } }];
+  } else if (page.kind === 'insight' && page.slug === 'protein-cost-by-food') {
+    const p = page.protein, price = (r) => `${r.name.toLowerCase()} $${r.cost.toFixed(2)}`;
+    title = "Food's Protein Density vs. Cost of Protein: Cheapest Protein Sources";
+    description = `Protein per 100 grams and the cost of 30 grams of protein for ${p.rows.length} foods at current US prices. Cheapest: ${p.rows.slice(0, 5).map(price).join(', ')}. Chart, table and free CSV.`;
+    crumbs.push({ name: 'Insights', url: `${SITE}/food-prices/insights` }, { name: 'Protein density and cost', url: canonical });
+    ld = [{ '@context': 'https://schema.org', '@type': 'Article', headline: title, description, url: canonical, dateModified: updated, keywords: ['cheapest protein sources', 'cost per gram of protein', 'protein density', 'cheap high protein foods', 'protein per dollar'], author: { '@type': 'Organization', name: 'Kadoa', url: SITE }, publisher: { '@type': 'Organization', name: 'Kadoa', url: SITE } }];
   } else if (page.kind === 'insight' && page.slug === 'shrinkflation-2026') {
     const sh = page.shrink; const top = sh.ranked.slice(0, 3);
     title = 'Shrinkflation Report 2026: How Much Smaller Packs Added to US Grocery Prices';

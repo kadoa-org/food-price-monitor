@@ -1,0 +1,721 @@
+{
+ "foods": [
+  {
+   "name": "Chicken breast",
+   "group": "meat",
+   "code": "24122131",
+   "eatenAs": "Chicken breast, baked, broiled, or roasted, skin not eaten, from raw",
+   "protein": 30.22,
+   "kcal": 161.0,
+   "plate2018": 1.060141,
+   "price": {
+    "bls": "APU0000FF1101",
+    "grams": 453.592,
+    "sr": "171077",
+    "check": "CUUR0000SEFF01",
+    "soldAs": "Chicken, broiler or fryers, breast, skinless, boneless, meat only, raw",
+    "proteinSold": 22.5
+   }
+  },
+  {
+   "name": "Chicken drumsticks",
+   "group": "meat",
+   "code": "24142301",
+   "eatenAs": "Chicken drumstick, baked, broiled, or roasted, skin not eaten, from raw",
+   "protein": 24.1,
+   "kcal": 154.0,
+   "plate2018": 0.491169,
+   "price": {
+    "cpi": "CUUR0000SS06021",
+    "per100g": 0.491169,
+    "year": "2017-2018"
+   }
+  },
+  {
+   "name": "Chicken wings",
+   "group": "meat",
+   "code": "24162130",
+   "eatenAs": "Chicken wing, baked, broiled, or roasted, from raw",
+   "protein": 23.6,
+   "kcal": 252.0,
+   "plate2018": 1.48433,
+   "price": {
+    "cpi": "CUUR0000SS06021",
+    "per100g": 1.48433,
+    "year": "2017-2018"
+   }
+  },
+  {
+   "name": "Ground turkey",
+   "group": "meat",
+   "code": "24207000",
+   "eatenAs": "Turkey, ground",
+   "protein": 26.87,
+   "kcal": 211.0,
+   "plate2018": 1.424761,
+   "price": {
+    "cpi": "CUUR0000SEFF02",
+    "per100g": 1.424761,
+    "year": "2017-2018"
+   }
+  },
+  {
+   "name": "Ground beef",
+   "group": "meat",
+   "code": "21500100",
+   "eatenAs": "Beef, ground",
+   "protein": 25.55,
+   "kcal": 261.0,
+   "plate2018": 1.279787,
+   "price": {
+    "bls": "APU0000703112",
+    "grams": 453.592,
+    "sr": "174036",
+    "check": "CUUR0000SEFC01",
+    "soldAs": "Beef, ground, 80% lean meat / 20% fat, raw",
+    "proteinSold": 17.17
+   }
+  },
+  {
+   "name": "Sirloin steak",
+   "group": "meat",
+   "code": "21102160",
+   "eatenAs": "Beef, steak, sirloin, lean and fat eaten",
+   "protein": 26.23,
+   "kcal": 262.0,
+   "plate2018": null,
+   "price": {
+    "bls": "APU0000703613",
+    "grams": 453.592,
+    "sr": "168728",
+    "check": "CUUR0000SEFC03",
+    "soldAs": "Beef, top sirloin, steak, separable lean and fat, trimmed to 1/8\" fat, choice, raw",
+    "proteinSold": 19.92
+   }
+  },
+  {
+   "name": "Pork chop",
+   "group": "meat",
+   "code": "22101010",
+   "eatenAs": "Pork, chop, lean and fat eaten",
+   "protein": 26.97,
+   "kcal": 195.0,
+   "plate2018": 1.048169,
+   "price": {
+    "bls": "APU0000704212",
+    "grams": 453.592,
+    "sr": "168286",
+    "check": "CUUR0000SEFD03",
+    "soldAs": "Pork, fresh, loin, center loin (chops), boneless, separable lean and fat, raw",
+    "proteinSold": 21.14
+   }
+  },
+  {
+   "name": "Ham",
+   "group": "meat",
+   "code": "22311000",
+   "eatenAs": "Ham",
+   "protein": 19.04,
+   "kcal": 117.0,
+   "plate2018": 0.983014,
+   "price": {
+    "bls": "APU0000704312",
+    "grams": 453.592,
+    "sr": "168295",
+    "check": "CUUR0000SEFD02",
+    "soldAs": "Pork, cured, ham, boneless, extra lean and regular, unheated",
+    "proteinSold": 18.26
+   }
+  },
+  {
+   "name": "Bacon",
+   "group": "meat",
+   "code": "22600200",
+   "eatenAs": "Pork bacon, NS as to fresh, smoked or cured, cooked",
+   "protein": 37.41,
+   "kcal": 484.0,
+   "plate2018": 3.863861,
+   "price": {
+    "bls": "APU0000704111",
+    "grams": 453.592,
+    "sr": "168277",
+    "check": "CUUR0000SEFD01",
+    "soldAs": "Pork, cured, bacon, unprepared",
+    "proteinSold": 13.66
+   }
+  },
+  {
+   "name": "Salmon",
+   "group": "seafood",
+   "code": "26137120",
+   "eatenAs": "Fish, salmon, baked or broiled",
+   "protein": 25.4,
+   "kcal": 274.0,
+   "plate2018": 2.442677,
+   "price": {
+    "cpi": "CUUR0000SEFG01",
+    "per100g": 2.442677,
+    "year": "2017-2018"
+   }
+  },
+  {
+   "name": "Shrimp",
+   "group": "seafood",
+   "code": "26319120",
+   "eatenAs": "Shrimp, baked or broiled",
+   "protein": 16.92,
+   "kcal": 129.0,
+   "plate2018": 3.00679,
+   "price": {
+    "cpi": "CUUR0000SS07021",
+    "per100g": 3.00679,
+    "year": "2017-2018"
+   }
+  },
+  {
+   "name": "Tilapia",
+   "group": "seafood",
+   "code": "26158010",
+   "eatenAs": "Fish, tilapia, baked or broiled",
+   "protein": 24.95,
+   "kcal": 160.0,
+   "plate2018": 1.301613,
+   "price": {
+    "cpi": "CUUR0000SS07021",
+    "per100g": 1.301613,
+    "year": "2017-2018"
+   }
+  },
+  {
+   "name": "Cod",
+   "group": "seafood",
+   "code": "26109120",
+   "eatenAs": "Fish, cod, baked or broiled",
+   "protein": 18.98,
+   "kcal": 126.0,
+   "plate2018": 1.990167,
+   "price": {
+    "cpi": "CUUR0000SS07021",
+    "per100g": 1.990167,
+    "year": "2017-2018"
+   }
+  },
+  {
+   "name": "Canned tuna",
+   "group": "seafood",
+   "code": "26155110",
+   "eatenAs": "Fish, tuna, canned",
+   "protein": 19.0,
+   "kcal": 85.0,
+   "plate2018": 1.258852,
+   "price": {
+    "cpi": "CUUR0000SS07011",
+    "per100g": 1.258852,
+    "year": "2017-2018"
+   }
+  },
+  {
+   "name": "Sardines",
+   "group": "seafood",
+   "code": "26139180",
+   "eatenAs": "Fish, sardines, canned",
+   "protein": 24.62,
+   "kcal": 208.0,
+   "plate2018": 1.326808,
+   "price": {
+    "cpi": "CUUR0000SS07011",
+    "per100g": 1.326808,
+    "year": "2017-2018"
+   }
+  },
+  {
+   "name": "Eggs",
+   "group": "dairy",
+   "code": "31103010",
+   "eatenAs": "Egg, whole, boiled or poached",
+   "protein": 12.4,
+   "kcal": 143.0,
+   "plate2018": 0.45241,
+   "price": {
+    "bls": "APU0000708111",
+    "grams": 600,
+    "sr": "171287",
+    "check": "CUUR0000SEFH",
+    "soldAs": "Egg, whole, raw, fresh",
+    "proteinSold": 12.56
+   }
+  },
+  {
+   "name": "Whole milk",
+   "group": "dairy",
+   "code": "11111000",
+   "eatenAs": "Milk, whole",
+   "protein": 3.27,
+   "kcal": 61.0,
+   "plate2018": 0.09828,
+   "price": {
+    "bls": "APU0000709112",
+    "grams": 3904,
+    "sr": "171265",
+    "check": "CUUR0000SEFJ01",
+    "soldAs": "Milk, whole, 3.25% milkfat, with added vitamin D",
+    "proteinSold": 3.15
+   }
+  },
+  {
+   "name": "Cheddar",
+   "group": "dairy",
+   "code": "14104100",
+   "eatenAs": "Cheese, Cheddar",
+   "protein": 23.3,
+   "kcal": 409.0,
+   "plate2018": 1.123084,
+   "price": {
+    "bls": "APU0000710212",
+    "grams": 453.592,
+    "sr": "173414",
+    "check": "CUUR0000SEFJ02",
+    "soldAs": "Cheese, cheddar (Includes foods for USDA's Food Distribution Program)",
+    "proteinSold": 22.87
+   }
+  },
+  {
+   "name": "Cottage cheese",
+   "group": "dairy",
+   "code": "14204010",
+   "eatenAs": "Cheese, cottage, low fat",
+   "protein": 11.0,
+   "kcal": 82.0,
+   "plate2018": 0.489471,
+   "price": {
+    "cpi": "CUUR0000SEFJ02",
+    "per100g": 0.489471,
+    "year": "2017-2018"
+   }
+  },
+  {
+   "name": "Greek yogurt",
+   "group": "dairy",
+   "code": "11411420",
+   "eatenAs": "Yogurt, Greek, nonfat milk, plain",
+   "protein": 10.3,
+   "kcal": 59.0,
+   "plate2018": 0.605436,
+   "price": {
+    "cpi": "CUUR0000SEFJ04",
+    "per100g": 0.605436,
+    "year": "2017-2018"
+   }
+  },
+  {
+   "name": "Dried beans",
+   "group": "legume",
+   "code": "41104020",
+   "eatenAs": "Pinto beans, from dried, no added fat",
+   "protein": 8.96,
+   "kcal": 142.0,
+   "plate2018": 0.285413,
+   "price": {
+    "bls": "APU0000714233",
+    "grams": 453.592,
+    "sr": "175199",
+    "check": "CUUR0000SS14022",
+    "soldAs": "Beans, pinto, mature seeds, raw (Includes foods for USDA's Food Distribution Program)",
+    "proteinSold": 21.42
+   }
+  },
+  {
+   "name": "Lentils",
+   "group": "legume",
+   "code": "41305000",
+   "eatenAs": "Lentils, from dried, no added fat",
+   "protein": 8.97,
+   "kcal": 115.0,
+   "plate2018": 0.482452,
+   "price": {
+    "cpi": "CUUR0000SS14022",
+    "perLb": 1.957697337,
+    "year": 2023,
+    "sr": "172420",
+    "soldAs": "Lentils, raw",
+    "proteinSold": 24.63
+   }
+  },
+  {
+   "name": "Canned chickpeas",
+   "group": "legume",
+   "code": "41302080",
+   "eatenAs": "Chickpeas, from canned, no added fat",
+   "protein": 8.19,
+   "kcal": 146.0,
+   "plate2018": 0.320813,
+   "price": {
+    "cpi": "CUUR0000SEFM01",
+    "per100g": 0.320813,
+    "year": "2017-2018"
+   }
+  },
+  {
+   "name": "Tofu",
+   "group": "legume",
+   "code": "41420010",
+   "eatenAs": "Soybean curd",
+   "protein": 7.17,
+   "kcal": 61.0,
+   "plate2018": 0.598821,
+   "price": {
+    "cpi": "CUUR0000SEFT06",
+    "per100g": 0.598821,
+    "year": "2017-2018"
+   }
+  },
+  {
+   "name": "Edamame",
+   "group": "legume",
+   "code": "41420020",
+   "eatenAs": "Edamame, cooked",
+   "protein": 11.54,
+   "kcal": 140.0,
+   "plate2018": 0.691402,
+   "price": {
+    "cpi": "CUUR0000SS14011",
+    "per100g": 0.691402,
+    "year": "2017-2018"
+   }
+  },
+  {
+   "name": "Soy milk",
+   "group": "legume",
+   "code": "11320100",
+   "eatenAs": "Soy milk, unsweetened",
+   "protein": 3.55,
+   "kcal": 38.0,
+   "plate2018": 0.124155,
+   "price": {
+    "cpi": "CUUR0000SEFJ04",
+    "per100g": 0.124155,
+    "year": "2017-2018"
+   }
+  },
+  {
+   "name": "Textured soy protein",
+   "group": "legume",
+   "code": "41440000",
+   "eatenAs": "Textured vegetable protein, dry",
+   "protein": 15.97,
+   "kcal": 114.38,
+   "plate2018": 0.28847749999999994,
+   "price": {
+    "cpi": "CUUR0000SEFT06",
+    "per100g": 0.28847749999999994,
+    "year": "2017-2018"
+   }
+  },
+  {
+   "name": "Peanuts",
+   "group": "legume",
+   "code": "42111100",
+   "eatenAs": "Peanuts, roasted, salted",
+   "protein": 28.03,
+   "kcal": 599.0,
+   "plate2018": 0.570727,
+   "price": {
+    "cpi": "CUUR0000SEFT03",
+    "per100g": 0.570727,
+    "year": "2017-2018"
+   }
+  },
+  {
+   "name": "Peanut butter",
+   "group": "legume",
+   "code": "42202000",
+   "eatenAs": "Peanut butter",
+   "protein": 22.21,
+   "kcal": 598.0,
+   "plate2018": 0.51391,
+   "price": {
+    "cpi": "CUUR0000SS16014",
+    "per100g": 0.51391,
+    "year": "2017-2018"
+   }
+  },
+  {
+   "name": "Green peas",
+   "group": "legume",
+   "code": "75224022",
+   "eatenAs": "Green peas, frozen, cooked, no added fat",
+   "protein": 5.14,
+   "kcal": 78.0,
+   "plate2018": 0.443582,
+   "price": {
+    "cpi": "CUUR0000SS14011",
+    "per100g": 0.443582,
+    "year": "2017-2018"
+   }
+  },
+  {
+   "name": "Almonds",
+   "group": "nut",
+   "code": "42101130",
+   "eatenAs": "Almonds, unsalted",
+   "protein": 20.33,
+   "kcal": 607.0,
+   "plate2018": 1.843931,
+   "price": {
+    "cpi": "CUUR0000SEFT03",
+    "per100g": 1.843931,
+    "year": "2017-2018"
+   }
+  },
+  {
+   "name": "Walnuts",
+   "group": "nut",
+   "code": "42116000",
+   "eatenAs": "Walnuts, excluding honey roasted",
+   "protein": 14.56,
+   "kcal": 730.0,
+   "plate2018": 1.741183,
+   "price": {
+    "cpi": "CUUR0000SEFT03",
+    "per100g": 1.741183,
+    "year": "2017-2018"
+   }
+  },
+  {
+   "name": "Pistachios",
+   "group": "nut",
+   "code": "42114130",
+   "eatenAs": "Pistachio nuts, NFS",
+   "protein": 21.05,
+   "kcal": 572.0,
+   "plate2018": 1.950908,
+   "price": {
+    "cpi": "CUUR0000SEFT03",
+    "per100g": 1.950908,
+    "year": "2017-2018"
+   }
+  },
+  {
+   "name": "Cashews",
+   "group": "nut",
+   "code": "42104110",
+   "eatenAs": "Cashews, unsalted",
+   "protein": 14.85,
+   "kcal": 584.0,
+   "plate2018": 1.872872,
+   "price": {
+    "cpi": "CUUR0000SEFT03",
+    "per100g": 1.872872,
+    "year": "2017-2018"
+   }
+  },
+  {
+   "name": "Sunflower seeds",
+   "group": "nut",
+   "code": "43102000",
+   "eatenAs": "Sunflower seeds, plain, unsalted",
+   "protein": 19.33,
+   "kcal": 582.0,
+   "plate2018": 1.076177,
+   "price": {
+    "cpi": "CUUR0000SEFT03",
+    "per100g": 1.076177,
+    "year": "2017-2018"
+   }
+  },
+  {
+   "name": "Chia seeds",
+   "group": "nut",
+   "code": "43108010",
+   "eatenAs": "Chia seeds",
+   "protein": 16.54,
+   "kcal": 486.0,
+   "plate2018": 1.251176,
+   "price": {
+    "cpi": "CUUR0000SEFT03",
+    "per100g": 1.251176,
+    "year": "2017-2018"
+   }
+  },
+  {
+   "name": "Flax seeds",
+   "group": "nut",
+   "code": "43104000",
+   "eatenAs": "Flax seeds",
+   "protein": 18.04,
+   "kcal": 545.0,
+   "plate2018": 0.860962,
+   "price": {
+    "cpi": "CUUR0000SEFT03",
+    "per100g": 0.860962,
+    "year": "2017-2018"
+   }
+  },
+  {
+   "name": "Pasta",
+   "group": "grain",
+   "code": "56130000",
+   "eatenAs": "Pasta, cooked",
+   "protein": 5.76,
+   "kcal": 157.0,
+   "plate2018": 0.256523,
+   "price": {
+    "bls": "APU0000701322",
+    "grams": 453.592,
+    "sr": "169736",
+    "check": "CUUR0000SEFA03",
+    "soldAs": "Pasta, dry, enriched",
+    "proteinSold": 13.04
+   }
+  },
+  {
+   "name": "White rice",
+   "group": "grain",
+   "code": "56205008",
+   "eatenAs": "Rice, white, cooked, no added fat",
+   "protein": 2.67,
+   "kcal": 129.0,
+   "plate2018": 0.089641,
+   "price": {
+    "bls": "APU0000701312",
+    "grams": 453.592,
+    "sr": "168877",
+    "check": "CUUR0000SEFA03",
+    "soldAs": "Rice, white, long-grain, regular, raw, enriched",
+    "proteinSold": 7.13
+   }
+  },
+  {
+   "name": "White bread",
+   "group": "grain",
+   "code": "51101000",
+   "eatenAs": "Bread, white",
+   "protein": 9.43,
+   "kcal": 267.0,
+   "plate2018": 0.37792,
+   "price": {
+    "bls": "APU0000702111",
+    "grams": 453.592,
+    "sr": "174924",
+    "check": "CUUR0000SEFB01",
+    "soldAs": "Bread, white, commercially prepared (includes soft bread crumbs)",
+    "proteinSold": 8.85
+   }
+  },
+  {
+   "name": "Whole wheat bread",
+   "group": "grain",
+   "code": "51300110",
+   "eatenAs": "Bread, whole wheat",
+   "protein": 12.3,
+   "kcal": 254.0,
+   "plate2018": 0.490388,
+   "price": {
+    "cpi": "CUUR0000SEFB01",
+    "per100g": 0.490388,
+    "year": "2017-2018"
+   }
+  },
+  {
+   "name": "Oatmeal",
+   "group": "grain",
+   "code": "56203056",
+   "eatenAs": "Oatmeal, regular or quick, made with water, no added fat",
+   "protein": 2.21,
+   "kcal": 64.0,
+   "plate2018": 0.073111,
+   "price": {
+    "cpi": "CUUR0000SEFA02",
+    "per100g": 0.073111,
+    "year": "2017-2018"
+   }
+  },
+  {
+   "name": "Quinoa",
+   "group": "grain",
+   "code": "56204005",
+   "eatenAs": "Quinoa, no added fat",
+   "protein": 4.38,
+   "kcal": 120.0,
+   "plate2018": 0.393361,
+   "price": {
+    "cpi": "CUUR0000SEFA03",
+    "per100g": 0.393361,
+    "year": "2017-2018"
+   }
+  },
+  {
+   "name": "Potato",
+   "group": "vegetable",
+   "code": "71508001",
+   "eatenAs": "Potato, baked, peel eaten",
+   "protein": 2.49,
+   "kcal": 93.0,
+   "plate2018": 0.271964,
+   "price": {
+    "bls": "APU0000712112",
+    "grams": 453.592,
+    "sr": "170026",
+    "check": "CUUR0000SEFL01",
+    "soldAs": "Potatoes, flesh and skin, raw",
+    "proteinSold": 2.05
+   }
+  },
+  {
+   "name": "Broccoli",
+   "group": "vegetable",
+   "code": "72201211",
+   "eatenAs": "Broccoli, fresh, cooked, no added fat",
+   "protein": 2.67,
+   "kcal": 41.0,
+   "plate2018": 0.742143,
+   "price": {
+    "cpi": "CUUR0000SEFL04",
+    "per100g": 0.742143,
+    "year": "2017-2018"
+   }
+  },
+  {
+   "name": "Spinach",
+   "group": "vegetable",
+   "code": "72125211",
+   "eatenAs": "Spinach, fresh, cooked, no added fat",
+   "protein": 3.41,
+   "kcal": 33.0,
+   "plate2018": 1.068772,
+   "price": {
+    "cpi": "CUUR0000SEFL04",
+    "per100g": 1.068772,
+    "year": "2017-2018"
+   }
+  },
+  {
+   "name": "Brussels sprouts",
+   "group": "vegetable",
+   "code": "75209011",
+   "eatenAs": "Brussels sprouts, fresh, cooked, no added fat",
+   "protein": 3.51,
+   "kcal": 45.0,
+   "plate2018": 0.7222,
+   "price": {
+    "cpi": "CUUR0000SEFL04",
+    "per100g": 0.7222,
+    "year": "2017-2018"
+   }
+  },
+  {
+   "name": "Sweet corn",
+   "group": "vegetable",
+   "code": "75216112",
+   "eatenAs": "Corn, frozen, cooked, no added fat",
+   "protein": 2.54,
+   "kcal": 81.0,
+   "plate2018": 0.521283,
+   "price": {
+    "cpi": "CUUR0000SS14011",
+    "per100g": 0.521283,
+    "year": "2017-2018"
+   }
+  }
+ ]
+}

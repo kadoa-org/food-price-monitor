@@ -4,6 +4,7 @@
 import { readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { renderOgImages } from './og-insight.mjs';
+import { PORTION } from '../src/protein.mjs';
 
 const root = resolve(import.meta.dirname, '..');
 const data = join(root, 'public/data');
@@ -15,6 +16,17 @@ const month = (ym) => `${MONTHS[Number(ym.slice(5, 7)) - 1]} ${ym.slice(0, 4)}`;
 const pct = (v) => `${v > 0 ? '+' : ''}${Math.round(v)}%`;
 
 const builders = {
+  'protein-cost-by-food': (page) => {
+    const p = page.protein, dollars = (v) => (v < 0.995 ? `${Math.round(v * 100)}¢` : `$${v.toFixed(2)}`);
+    // Five foods every reader knows, all priced by BLS, from the page's own ranking.
+    const rows = p.rows.filter((r) => ['Dried beans', 'Eggs', 'Chicken breast', 'Ground beef', 'Sirloin steak'].includes(r.name));
+    return {
+      title: `Cost of ${PORTION} grams of protein, by food`, source: 'BLS average prices; USDA FoodData Central',
+      // The bars show cost only, so the card names that rather than the page's two measures.
+      key: `US average prices, ${month(p.month)}.`,
+      rows: rows.map((r) => ({ label: r.name, value: r.cost, text: dollars(r.cost), colour: { legume: '#CC79A7', dairy: '#0072B2' }[r.group] ?? '#D55E00' })),
+    };
+  },
   'shrinkflation-2026': (page) => {
     const sh = page.shrink, top = sh.ranked[0];
     // The concentrated effect against the overall one, the two numbers the headline sets against each other.

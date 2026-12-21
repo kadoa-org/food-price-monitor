@@ -346,3 +346,17 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,su
 .survey__axis{display:grid;grid-template-columns:200px minmax(0,1fr);gap:16px;margin-top:4px}
 .survey__ticks{position:relative;height:18px;margin:0 28px;font-size:14px;color:var(--gov-secondary)}.survey__ticks span{position:absolute;transform:translateX(-50%)}
 @media (max-width:640px){.survey__row{grid-template-columns:minmax(0,1fr);gap:0}.survey__axis{grid-template-columns:minmax(0,1fr);gap:0}.survey__axis > span:first-child{display:none}.survey__track,.survey__ticks{margin:0 22px}}
+/* Protein insight (ProteinChart.jsx). */
+.protein-key{display:flex;flex-wrap:wrap;gap:6px 20px;list-style:none;margin:0 0 16px;padding:0;font-size:16px}
+.protein-key li{display:flex;align-items:center;gap:8px}
+.protein-key i{width:13px;height:13px;border-radius:50%;flex:none}
+.protein-key__ring{border:2.5px solid var(--dk-ink);box-sizing:border-box}
+.protein-scatter{display:block;width:100%;height:auto;overflow:visible}
+.protein-scatter--narrow{display:none}
+.protein-readout{min-height:3em;margin:12px 0 0;font-size:16px}
+.protein-ranking{list-style:none;margin:0 0 16px;padding:0;font-size:16px}
+.protein-ranking li{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,3fr);gap:12px;align-items:center;padding:4px 0}
+.protein-ranking__track{display:flex;align-items:center;gap:8px;min-width:0}
+.protein-ranking__bar{flex:none;height:16px;border:2px solid;box-sizing:border-box}
+.protein-ranking b{font-variant-numeric:tabular-nums}
+@media (max-width:640px){.protein-scatter--wide{display:none}.protein-scatter--narrow{display:block}.protein-ranking li{grid-template-columns:minmax(0,2fr) minmax(0,3fr)}}

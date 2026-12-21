@@ -18,6 +18,8 @@ import TurkeyChart from './TurkeyChart';
 import DinnerItems from './DinnerItems';
 import SurveyCompare from './SurveyCompare';
 import { BLS_URL, GAO_URL, SHRINK_SLUG } from './shrinkflation.mjs';
+import { DENSITY, ProteinRanking, ProteinScatter, groupOf, proteinPrice } from './ProteinChart';
+import { PORTION, PROTEIN_SLUG } from './protein.mjs';
 import { ItemsAndSales, ShareOfRise, SizeChanges } from './ShrinkCharts';
 
 const url = (slug) => `${BASE}/commodity/${slug}`;
@@ -450,11 +452,67 @@ function InsightsIndex({ page }) {
 }
 // Each insight page has its own view; the data build gives each only the data it needs.
 function Insight({ page }) {
+  if (page.slug === PROTEIN_SLUG) return <ProteinInsight page={page} />;
   if (page.slug === SHRINK_SLUG) return <ShrinkInsight page={page} />;
   if (page.slug === THANKSGIVING_SLUG) return <TurkeyInsight page={page} />;
   if (page.slug === FOOD_INFLATION_SLUG) return <FoodInflationInsight page={page} />;
   if (page.slug === 'grocery-prices-october-2026') return <GroceryInsight page={page} />;
   return page.slug === 'halloween-candy' ? <HalloweenInsight page={page} /> : <CandyInsight page={page} />;
+}
+// ── Protein: how much protein each food holds against what 30 grams of it cost, from BLS prices and USDA nutrition data.
+const andList = (names) => names.join(', ').replace(/, ([^,]*)$/, ' and $1');
+// The dearest and cheapest foods that are mostly protein, for the lede. 20 g per 100 g is about what cooked meat holds.
+const DENSE = 20;
+function proteinLede(p) {
+  const [a, b] = p.rows, dense = p.rows.filter((r) => r.per100g >= DENSE), top = dense.at(-1);
+  return `${a.name} and ${b.name.toLowerCase()} are the cheapest protein of ${p.rows.length} foods, at ${proteinPrice(a.cost)} and about ${proteinPrice(b.cost)} for ${PORTION} grams. Among foods that are at least ${DENSE}% protein, ${andList(dense.slice(0, 3).map((r) => r.name.toLowerCase()))} cost least and ${top.name.toLowerCase()} costs most, at ${proteinPrice(top.cost)}.`;
+}
+function ProteinInsight({ page }) {
+  const p = page.protein;
+  // ?per=calories opens the chart on that measure, so it can be linked to.
+  const [density, setDensity] = useState('weight');
+  useEffect(() => { if (new URLSearchParams(window.location.search).get('per') === 'calories') setDensity('calories'); }, []);
+  const choose = (v) => { setDensity(v); const u = new URL(window.location.href); if (v === 'calories') u.searchParams.set('per', v); else u.searchParams.delete('per'); window.history.replaceState(null, '', u); };
+  const far = p.check.foods.filter((f) => f.gap >= 100), near = p.check.foods.filter((f) => f.gap < 100);
+  const signed = (v) => (v < 0 ? `${-v}% below` : `${v}% above`);
+  return <>
+    <div className="title-block"><h1 className="dk-h1">{page.title}</h1><p className="lede">{proteinLede(p)}</p></div>
+    <ChartCard
+      id="protein-scatter-title"
+      title={`Protein per ${DENSITY[density].label} and the cost of ${PORTION} grams of protein`}
+      description={`US prices, ${monthYear(p.month)}. Foods to the right hold more protein, foods lower down cost less for the same protein. ${PORTION} grams is what about 100 grams (3.5 oz) of cooked chicken breast holds.`}
+      tabs={[
+        { label: 'Chart', content: <><FilterSelect label="Measure protein per" value={density} options={Object.entries(DENSITY).map(([v, d]) => [v, d.label])} onChange={choose} /><ProteinScatter rows={p.rows} density={density} label={`Protein per ${DENSITY[density].label} against the cost of ${PORTION} grams of protein for ${p.rows.length} foods; the Tabular data tab lists every value`} /></> },
+        { label: 'Tabular data', short: 'Tabular', content: <DataTable rows={p.rows} rowKey={(r) => r.name} columns={[
+          { key: 'name', header: 'Food', render: (r) => r.name },
+          { key: 'cost', header: `Cost of ${PORTION} g protein`, align: 'right', render: (r) => proteinPrice(r.cost) },
+          { key: 'per100g', header: 'Protein per 100 g', align: 'right', render: (r) => `${r.per100g.toFixed(1)} g` },
+          { key: 'per100kcal', header: 'Per 100 calories', align: 'right', hideBelow: 'sm', render: (r) => `${r.per100kcal.toFixed(1)} g` },
+          { key: 'group', header: 'Group', hideBelow: 'sm', render: (r) => groupOf(r).name },
+          { key: 'estimate', header: 'Price', hideBelow: 'sm', render: (r) => (r.estimate ? 'Estimate' : 'BLS') },
+        ]} /> },
+        { label: 'Download', content: <><p className="download-intro">Every food's protein, calories and cost of {PORTION} grams of protein, and where its price comes from, as a gzipped CSV.</p><a className="dk-btn" href={fileUrl(page.common, download(PROTEIN_SLUG))} download>Download CSV (gzip)</a></> },
+      ]}
+    />
+    <ChartCard
+      id="protein-ranking-title"
+      title={`Cost of ${PORTION} grams of protein, by food`}
+      description={`US prices, ${monthYear(p.month)}, cheapest first. Outlined bars are estimated prices.`}
+      tabs={[{ label: 'Chart', content: <ShowMore total={p.rows.length} initial={20} noun="foods">{(n) => <ProteinRanking rows={p.rows.slice(0, n)} max={p.rows.slice(0, n).at(-1).cost} />}</ShowMore> }]}
+    />
+    <section className="insight-notes">
+      <SectionHeading>About the data</SectionHeading>
+      <ul>
+        <li>Sources: BLS {external('https://www.bls.gov/cpi/factsheets/average-prices.htm', 'average prices')}, USDA {external('https://www.ers.usda.gov/data-products/purchase-to-plate', 'Purchase to Plate')} store prices for 2017 and 2018, USDA {external('https://www.ers.usda.gov/data-products/fruit-and-vegetable-prices', 'vegetable prices')} for lentils, and USDA {external('https://fdc.nal.usda.gov/', 'FoodData Central')} for protein and calories.</li>
+        <li>Protein is measured in the food as eaten: beans, lentils, pasta, rice and oatmeal are cooked in water, meat and fish are cooked without the bone, and textured soy protein is soaked.</li>
+        <li>Filled dots use the current BLS national average price. BLS does not price the foods with hollow dots, so their USDA store price is moved to today with the price index for that type of food.</li>
+        <li>Estimates tend to run high. Tested on {p.check.foods.length} foods that BLS also prices, they landed between {signed(near[0].gap)} and {signed(near.at(-1).gap)} the BLS price{far.length ? `, and at more than double it for ${andList(far.map((f) => f.name.toLowerCase()))}` : ''}, with a median of {signed(p.check.median)}.</li>
+        <li>These are average prices, so sales, store brands and bulk packs can cost much less.</li>
+        <li>Protein quality is not adjusted for. Most plant proteins hold less of one or more essential amino acids than meat, eggs, dairy or soy.</li>
+        <li>Protein powder, tempeh and seitan are left out because no public national price covers them on their own.</li>
+      </ul>
+    </section>
+  </>;
 }
 // ── Shrinkflation report: what smaller packs added to each packaged category's price rise since 2019 (BLS), GAO's
 // finding that downsized products are few but big sellers, and downsized and upsized items each year.

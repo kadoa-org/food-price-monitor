@@ -13,6 +13,7 @@ import { ALL_ITEMS, FOOD_AT_HOME, FOOD_INFLATION_FILES, FOOD_INFLATION_FOODS, FO
 import { GROCERY_CATEGORIES, GROCERY_FILES, GROCERY_FOODS, GROCERY_INDEXES, buildGroceries, category, groceriesCsv, groceryHeadline, longMonth } from '../src/groceries.mjs';
 import { BASE, addDays, curated, familyFor, marketKey, newsFamilies, groupSeries, markonNews, movers, nearest, pickBenchmark, priced, reports, summarize, usdaNews, isRetail, quote, unitLabel, quoteShort } from '../src/model.mjs';
 import { existsSync } from 'node:fs';
+import { PROTEIN_FILES, PROTEIN_SLUG, PROTEIN_TITLE, buildProtein, proteinCsv } from '../src/protein.mjs';
 import { SHRINK_SLUG, buildShrinkflation, shrinkflationCsv, shrinkflationTitle } from '../src/shrinkflation.mjs';
 import { FARM_BUREAU_BLS_FILES, THANKSGIVING_SLUG, THANKSGIVING_SOURCES, buildThanksgiving, compareFarmBureau, thanksgivingBanner, thanksgivingCsv, thanksgivingPageTitle, turkeyNow } from '../src/thanksgiving.mjs';
 
@@ -159,6 +160,16 @@ try {
 } catch (error) {
   console.error(JSON.stringify({ step: 'thanksgiving', status: 'unavailable', error: error.message }));
 }
+// Protein cost: USDA's fixed food table (src/proteinFoods.json) priced with the current BLS average prices and indexes.
+let protein = null;
+try {
+  const [{ foods }, prices, indexes] = await Promise.all([readFile(join(root, 'src/proteinFoods.json'), 'utf8').then(JSON.parse), blsText(PROTEIN_FILES.prices), blsText(PROTEIN_FILES.indexes)]);
+  protein = buildProtein({ foods, prices, indexes });
+  await writeFile(join(data, 'downloads', `${PROTEIN_SLUG}.csv.gz`), gzipSync(proteinCsv(protein)));
+  console.error(JSON.stringify({ step: 'protein', status: 'ok', month: protein.month, foods: protein.rows.length, missing: protein.missing, medianGap: protein.check.median }));
+} catch (error) {
+  console.error(JSON.stringify({ step: 'protein', status: 'unavailable', error: error.message }));
+}
 // Shrinkflation: the dataset pipeline's BLS comparison (shrinkflation/data.py writes exports/shrinkflation.json) and GAO's fixed figures. A missing or
 // unreadable file drops the insight for the run rather than failing the build.
 let shrink = null;
@@ -187,7 +198,9 @@ const groceryTitle = groceries ? groceryHeadline(groceries) : 'US food prices in
 // The newest insight, announced in a banner under the navigation on every other page until the date given, as on the
 // energy monitor. Decided here, before any page is written, so every page and its prerender carry it. The banner shows
 // the insight's own title, so the link reads the same as the page it opens; at 41 characters it fits a phone on one line.
-const ANNOUNCE = turkey
+const ANNOUNCE = protein
+  ? { slug: PROTEIN_SLUG, until: '2027-01-31', text: PROTEIN_TITLE }
+  : turkey
   ? { slug: THANKSGIVING_SLUG, until: '2026-11-30', text: thanksgivingBanner(turkey) }
   : { slug: GROCERY_SLUG, until: '2026-12-15', text: groceryTitle };
 if (new Date().toISOString().slice(0, 10) <= ANNOUNCE.until) common.announce = { key: `insights/${ANNOUNCE.slug}`, href: `${BASE}/insights/${ANNOUNCE.slug}`, title: ANNOUNCE.text };
@@ -386,6 +399,7 @@ try {
 // Insights: one page per analysis, newest first, so a link (Reddit, a newsletter) opens the chart with its own title.
 // Each page carries only the data its own view needs.
 const INSIGHTS = [
+  ...(protein ? [{ slug: PROTEIN_SLUG, title: PROTEIN_TITLE, summary: `Protein content of ${protein.rows.length} foods against what 30 grams of that protein cost, from ${protein.rows[0].name.toLowerCase()} to ${protein.rows.at(-1).name.toLowerCase()}, at current US prices.`, data: { protein } }] : []),
   ...(shrink ? [{ slug: SHRINK_SLUG, title: shrinkflationTitle(shrink), summary: `How much smaller packs added to US grocery prices since 2019, by aisle, from BLS and GAO data: about ${Math.round(shrink.food.share)}% overall, ${Math.round(shrink.ranked[0].share)}% for toilet paper and paper towels.`, data: { shrink } }] : []),
   ...(turkey ? [{ slug: THANKSGIVING_SLUG, title: thanksgivingPageTitle(turkey), summary: `The Farm Bureau's dinner survey against grocery ads and government prices for the same foods, and what turkey costs wholesale and in US grocery ads.`, data: { turkey } }] : []),
   { slug: FOOD_INFLATION_SLUG, title: foodInflation ? foodInflationHeadline(foodInflation) : 'US grocery prices since 2019, compared with inflation', summary: foodInflation ? `Food categories making up ${Math.round(foodInflation.fasterShare)}% of grocery spending rose faster than inflation; ${foodInflation.strata.slice(-3).reverse().map((c) => c.name.toLowerCase()).join(', ').replace(/, ([^,]*)$/, ' and $1')} rose least.` : 'All 53 grocery categories in the CPI since October 2019, against overall inflation.', data: { foodInflation } },
