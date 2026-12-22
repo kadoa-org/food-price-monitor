@@ -1,6 +1,6 @@
 import { withGaps } from '../src/chartSetup.mjs';
 import { expect, test } from 'bun:test';
-import { autoFamily, download, fileUrl, pageFiles, shortMarket, dateLabel, familyFor, findingSentence, gapNote, groupSeries, markonTitle, newsFamilies, slugify, titleCase, usdaNews, longestGap, nearest, pageKey, pctChange, pctLabel, pickBenchmark, quote, summarize, unitLabel, yearEarlier } from '../src/model.mjs';
+import { autoFamily, download, fileUrl, pageFiles, shortMarket, dateLabel, familyFor, findingSentence, gapNote, groupSeries, markonTitle, newsFamilies, slugify, titleCase, usdaNews, longestGap, nearest, pageKey, pctChange, pctLabel, quote, summarize, unitLabel, yearEarlier } from '../src/model.mjs';
 const row = { id: 'a', series_id: 'red-25lb', date: '2026-09-18', commodity: 'Onions, Dry', market: 'Market', market_stage: 'Shipping Point', package: '25 lb sacks', low: 9, high: 11, mostly_low: null, mostly_high: null, advertised_average: null, comment: null, dimensions: { organic: 'N', var: 'RED' } };
 test('formats dates and quotes as day month year and "to" ranges without locale data', () => {
   expect(dateLabel('2026-09-18')).toBe('18 Sep 2026');
@@ -57,17 +57,6 @@ test('summaries use the nearest report within tolerance and the trailing year', 
 test('year-earlier overlay shifts by 52 weeks so weekdays align', () => {
   const shifted = yearEarlier([{ date: '2025-09-19', low: 1, high: 2 }, { date: '2024-09-20', low: 1, high: 2 }], '2026-09-01', '2026-09-30');
   expect(shifted.map((r) => r.date)).toEqual(['2026-09-18']);
-});
-test('benchmark prefers a shipping-point product still quoted, with the most reports', () => {
-  const make = (id, stage, dates) => ({ id, stage, retail: false, lastDate: dates.at(-1), latest: { low: 1, high: 2, advertised_average: null }, observations: dates.map((date) => ({ date, low: 1, high: 2, advertised_average: null })) });
-  const groups = [make('w', 'Wholesale', ['2026-09-01', '2026-09-02', '2026-09-18']), make('s', 'Shipping point', ['2026-09-18']), make('old', 'Shipping point', ['2025-01-01', '2025-01-02'])];
-  expect(pickBenchmark(groups, '2026-09-18').id).toBe('s');
-  expect(pickBenchmark(groups, '2026-09-18', [], (g) => g.id === 'w').id).toBe('w');
-  const alaska = { ...make('ak', 'Retail promotion', ['2026-09-11', '2026-09-18']), market: 'Alaska', retail: true }; const national = { ...make('us', 'Retail promotion', ['2026-09-18']), market: 'National', retail: true };
-  expect(pickBenchmark([alaska, national], '2026-09-18').id).toBe('us');
-  const seasonal = make('gap', 'Shipping point', ['2026-08-21', '2026-09-18']);
-  expect(pickBenchmark([make('busy', 'Shipping point', ['2026-01-05', '2026-01-06', '2026-01-07', '2026-09-18']), seasonal], '2026-09-18').id).toBe('gap');
-  expect(pickBenchmark(groups.map((g) => ({ ...g, commodity: g.id === 'w' ? 'Lettuce, Iceberg' : 'Lettuce, Mesculin Mix' })), '2026-09-18', ['Lettuce, Iceberg']).id).toBe('w');
 });
 test('route matching handles trailing slashes and rejects unknown pages', () => {
   expect(pageKey('/food-prices/commodity/onions/')).toBe('commodity/onions');
@@ -146,7 +135,7 @@ test('terminal market news groups by market, not by produce origin', () => {
 test('a published page resolves its data files through its index, a local one by name', () => {
   const page = { kind: 'commodity', summary: { slug: 'eggs' } };
   expect(pageFiles(page)).toEqual(['commodities.json', 'og-image.png', 'commodity/eggs.series.json', 'downloads/eggs.csv.gz', 'cpi.json']);
-  expect(pageFiles({ kind: 'insight', slug: 'halloween-candy' })).toEqual(['commodities.json', 'og-halloween-candy.png', 'downloads/halloween-candy.csv.gz', 'downloads/candy-costs.csv.gz']);
+  expect(pageFiles({ kind: 'insight', slug: 'halloween-candy', downloads: ['halloween-candy', 'candy-costs'] })).toEqual(['commodities.json', 'og-halloween-candy.png', 'downloads/halloween-candy.csv.gz', 'downloads/candy-costs.csv.gz']);
   expect(fileUrl({ files: { 'cpi.json': 'https://cdn/x/cpi.json' } }, 'cpi.json')).toBe('https://cdn/x/cpi.json');
   expect(fileUrl(undefined, download('eggs'))).toBe('/food-prices/data/downloads/eggs.csv.gz');
 });

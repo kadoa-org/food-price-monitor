@@ -65,7 +65,8 @@ export function buildThanksgiving(rows) {
   const dates = [...byDate.keys()].sort();
   // This season's latest week that all three reports have published (USDA releases them one by one through the week),
   // and last season's week the same number of days before its Thanksgiving.
-  const complete = dates.filter((d) => AD_SOURCES.every((s) => byDate.get(d).some((r) => r.source_id === s)));
+  // Only the ten weeks before the holiday count: the page is about that dinner, so after it the last week before it stays.
+  const complete = dates.filter((d) => { const day = daysFrom(d, thanksgiving(Number(d.slice(0, 4)))); return day <= 0 && day >= -70 && AD_SOURCES.every((s) => byDate.get(d).some((r) => r.source_id === s)); });
   if (!complete.length) throw new Error('Thanksgiving: no week with all three ad reports');
   const latest = complete.at(-1);
   const year = Number(latest.slice(0, 4)), day = daysFrom(latest, thanksgiving(year));

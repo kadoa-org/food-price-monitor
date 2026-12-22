@@ -13,40 +13,75 @@ export const download = (slug) => `downloads/${slug}.csv.gz`;
 // The data files a page links to or fetches after load, besides its own page file and series files. The build maps
 // exactly these into common.files and fails on one the run does not have, so a file missing here breaks the build
 // rather than a link.
-const INSIGHT_DOWNLOADS = { 'halloween-candy': ['halloween-candy', 'candy-costs'] };
 export function pageFiles(page) {
   const files = ['commodities.json', page.kind === 'insight' ? `og-${page.slug}.png` : 'og-image.png'];
   if (page.kind === 'commodity') files.push(`commodity/${page.summary.slug}.series.json`, download(page.summary.slug), 'cpi.json');
-  if (page.kind === 'candy') files.push(download('candy-prices'));
-  if (page.kind === 'insight') files.push(...(INSIGHT_DOWNLOADS[page.slug] ?? [page.slug]).map(download));
+  // An insight or the candy page lists the downloads its data build could make (page.downloads): a source that was down
+  // costs the page one chart and its file, never the whole site.
+  files.push(...(page.downloads ?? []).map(download));
   return files;
 }
 export const DAY = 86400000;
 export const curated = [
   { slug: 'onions', name: 'Onions', singular: 'Onion', emoji: '🧅', news: /\bonions?\b/i, matches: ['Onions, Dry'], description: 'Dry onions by variety, size, origin and package.' },
   { slug: 'potatoes', name: 'Potatoes', singular: 'Potato', emoji: '🥔', news: /\bpotato(es)?\b/i, matches: ['Potatoes'], description: 'Russet, red, yellow and white potatoes by growing region, size and package.' },
-  { slug: 'tomatoes', name: 'Tomatoes', singular: 'Tomato', emoji: '🍅', news: /\btomato(es)?\b|\bromas?\b/i, matches: ['Tomatoes', 'Tomatoes, Plum Type', 'Tomatoes, Cherry', 'Tomatoes, Grape Type'], prefer: ['Tomatoes'], preferSeries: (s) => s.market === 'New York Terminal Market' && s.commodity === 'Tomatoes', description: 'Round, plum, cherry and grape tomatoes, kept as separate products.' },
-  { slug: 'lettuce', name: 'Lettuce', singular: 'Lettuce', emoji: '🥬', news: /\blettuce\b|\biceberg\b|\bromaine\b|\bgreen leaf\b|\bred leaf\b|\bbutter lettuce\b/i, matches: ['Lettuce', 'Lettuce, Romaine', 'Lettuce, Mesculin Mix', 'Lettuce, Green Leaf', 'Lettuce, Boston', 'Lettuce, Iceberg', 'Lettuce, Frisee', 'Lettuce, Red Leaf'], prefer: ['Lettuce, Iceberg', 'Lettuce, Romaine', 'Lettuce'], description: 'Iceberg, romaine and leaf lettuce by origin and package.' },
+  { slug: 'tomatoes', name: 'Tomatoes', singular: 'Tomato', emoji: '🍅', news: /\btomato(es)?\b|\bromas?\b/i, matches: ['Tomatoes', 'Tomatoes, Plum Type', 'Tomatoes, Cherry', 'Tomatoes, Grape Type'], description: 'Round, plum, cherry and grape tomatoes, kept as separate products.' },
+  { slug: 'lettuce', name: 'Lettuce', singular: 'Lettuce', emoji: '🥬', news: /\blettuce\b|\biceberg\b|\bromaine\b|\bgreen leaf\b|\bred leaf\b|\bbutter lettuce\b/i, matches: ['Lettuce', 'Lettuce, Romaine', 'Lettuce, Mesculin Mix', 'Lettuce, Green Leaf', 'Lettuce, Boston', 'Lettuce, Iceberg', 'Lettuce, Frisee', 'Lettuce, Red Leaf'], description: 'Iceberg, romaine and leaf lettuce by origin and package.' },
   { slug: 'avocados', name: 'Avocados', singular: 'Avocado', emoji: '🥑', news: /\bavocados?\b|\bhass\b/i, matches: ['Avocados'], description: 'Hass and greenskin avocados by origin, size and package.' },
   { slug: 'strawberries', name: 'Strawberries', singular: 'Strawberry', emoji: '🍓', news: /\bstrawberr(y|ies)\b/i, matches: ['Strawberries'], description: 'Strawberries by origin and package.' },
-  { slug: 'eggs', name: 'Eggs', singular: 'Egg', emoji: '🥚', featured: false, news: /\beggs?\b/i, matches: ['Shell Eggs', 'Egg', 'Eggs'], preferSeries: (s) => s.market === 'New York' && /^Large\b/.test(s.product), description: 'Shell eggs by size, colour and housing: New York volume prices to retail buyers and the national weighted index, in dollars per dozen.' },
-  { slug: 'beef', name: 'Beef', singular: 'Beef', emoji: '🥩', featured: false, news: /\bbeef\b|\bcattle\b/i, matches: ['Beef'], preferSeries: (s) => /^national$/i.test(s.market) && /^Ground Beef 80-89%, Ground, 1-2 Lbs$/.test(s.product), description: 'Beef cuts advertised in US supermarket weekly ads, by region, weighted by store count.' },
-  { slug: 'pork', name: 'Pork', singular: 'Pork', emoji: '🥓', featured: false, news: /\bpork\b|\bhogs?\b/i, matches: ['Pork'], preferSeries: (s) => /^national$/i.test(s.market) && /^Sliced Bacon, Processed, 1-2 Lbs$/.test(s.product), description: 'Pork cuts advertised in US supermarket weekly ads, by region, weighted by store count.' },
-  { slug: 'chicken', name: 'Chicken', singular: 'Chicken', emoji: '🍗', featured: false, news: /\bchicken\b|\bbroilers?\b/i, matches: ['Chicken'], preferSeries: (s) => /^national$/i.test(s.market) && /^Breast, Boneless\/Skinless/.test(s.product), description: 'Chicken cuts advertised in US supermarket weekly ads, by region, weighted by store count.' },
-  { slug: 'turkey', name: 'Turkey', singular: 'Turkey', emoji: '🦃', featured: false, news: /\bturkeys?\b/i, matches: ['Turkey'], description: 'Turkey in US supermarket weekly ads, weighted by store count, and national wholesale turkey prices.' },
+  { slug: 'eggs', name: 'Eggs', singular: 'Egg', emoji: '🥚', featured: false, news: /\beggs?\b/i, matches: ['Shell Eggs', 'Egg', 'Eggs'], description: 'Shell eggs by size, colour and housing: New York volume prices to retail buyers and the national weighted index, in dollars per dozen.' },
+  { slug: 'beef', name: 'Beef', singular: 'Beef', emoji: '🥩', featured: false, news: /\bbeef\b|\bcattle\b/i, matches: ['Beef'], description: 'Beef cuts advertised in US supermarket weekly ads, by region, weighted by store count.' },
+  { slug: 'pork', name: 'Pork', singular: 'Pork', emoji: '🥓', featured: false, news: /\bpork\b|\bhogs?\b/i, matches: ['Pork'], description: 'Pork cuts advertised in US supermarket weekly ads, by region, weighted by store count.' },
+  { slug: 'chicken', name: 'Chicken', singular: 'Chicken', emoji: '🍗', featured: false, ads: true, news: /\bchicken\b|\bbroilers?\b/i, matches: ['Chicken'], description: 'Chicken cuts advertised in US supermarket weekly ads, by region, weighted by store count.' },
+  { slug: 'turkey', name: 'Turkey', singular: 'Turkey', emoji: '🦃', featured: false, ads: true, news: /\bturkeys?\b/i, matches: ['Turkey'], description: 'Whole turkeys and turkey cuts: national wholesale prices and US supermarket weekly ads.' },
 ];
 export const families = curated;
 // Decorative lines USDA quotes alongside food. Never published.
 export const NONFOOD = new Set(['Corn Stalks', 'Ornamental Corn', 'Ornamental Gourds', 'Straw Bales', 'N/A']);
 export const slugify = (name) => name.toLowerCase().replace(/\(.*?\)/g, ' ').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+// Commodities that name the same food under two titles share one page: USDA's bell peppers and the BLS sweet pepper
+// price, or the BLS price for all ham and for boneless ham. The page that goes redirects to the one that stays
+// (REDIRECTS, written into vercel.json).
+const MERGED = [
+  { slug: 'peppers-bell-type', name: 'Bell peppers', matches: ['Peppers, Bell Type', 'Peppers'] },
+  { slug: 'beans-round-green-type', name: 'Green beans', matches: ['Beans, Round Green Type', 'Beans, Green'] },
+  { slug: 'ham', name: 'Ham', matches: ['Ham', 'All Ham (Excluding Canned Ham and Luncheon Slices)'] },
+  { slug: 'all-pork-chops', name: 'Pork chops', matches: ['Chops', 'All Pork Chops'] },
+  { slug: 'ground-beef', name: 'Ground beef', matches: ['Ground beef', 'All uncooked ground beef'] },
+  { slug: 'steak', name: 'Steak', matches: ['Steak', 'All Uncooked Beef Steaks'] },
+];
+export const REDIRECTS = { peppers: 'peppers-bell-type', 'beans-green': 'beans-round-green-type', 'all-ham': 'ham', chops: 'all-pork-chops', 'all-uncooked-ground-beef': 'ground-beef', 'all-uncooked-beef-steaks': 'steak' };
+// Names as people write them. USDA files foods as "Peppers, Jalapeno" and "Squash, Acorn"; the rule turns those around,
+// and the list holds the names a rule cannot fix.
+const NAMES = {
+  'All Other Pork (Excluding Canned Ham and Luncheon Slices)': 'Other pork cuts', 'All Uncooked Beef Roasts': 'Beef roasts', 'All Uncooked Other Beef (Excluding Veal)': 'Other beef cuts', 'All soft drinks': 'Soft drinks', 'American processed cheese': 'American cheese',
+  Beans: 'Dried beans', Corn: 'Canned corn', Chops: 'Pork chops', 'Apples Processed': 'Apple cider', 'Carambola - Star Fruit': 'Star fruit', 'Malanga/ Yautia': 'Malanga', 'Uglifruit/ Uniqfruit': 'Ugli fruit', 'Upland/ Winter Cress': 'Upland cress', 'Sour Orange Citrus': 'Sour oranges', 'Epasote (Epazote)': 'Epazote', 'Dry Eschallot': 'Shallots', 'Blood Orange': 'Blood oranges', 'Meyer Lemon': 'Meyer lemons', 
+  'Beans, Haricot Vert (French Type)': 'Haricots verts', 'Beans, Half Runners': 'Half runner beans', 'Beans, Dragon Tongue': 'Dragon tongue beans', 'Lettuce, Mache': 'Mache', 'Lettuce, Mizuna': 'Mizuna', 'Lettuce, Oak Leaf, Green': 'Green oak leaf lettuce', 'Lettuce, Oak Leaf, Red': 'Red oak leaf lettuce',
+  'Greens, Kale': 'Kale', 'Greens, Kohlrabi': 'Kohlrabi', 'Greens, Swiss Chard': 'Swiss chard', 'Greens, Broccoli Rabe (Rappini)': 'Broccoli rabe', 'Greens, Huauzontle': 'Huauzontle', 'Greens, Turnip Tops': 'Turnip greens',
+  'Onions, Dry': 'Onions', 'Peas, Blackeye': 'Black-eyed peas', 'Peas, English': 'English peas', 'Peppers, Ajie': 'Ajie peppers', 'Peppers, Cherry Hot': 'Hot cherry peppers', 'Peppers, Finger Hot': 'Hot finger peppers', 'Peppers, Mixed Mini Sweet Types': 'Mini sweet peppers', 'Peppers, Thai Chili Hots': 'Thai chili peppers', 'Peppers, Yellow Chile': 'Yellow chile peppers',
+  'Squash, Zucchini': 'Zucchini', 'Squash, Round Zucchini': 'Round zucchini', 'Squash, Yellow Crookneck/Straightneck': 'Yellow crookneck and straightneck squash', 'Melon, Santa Claus (Piel de Sapo)': 'Santa Claus melon', 'Yams (Names)': 'Yams', Pummelo: 'Pummelos',
+};
+const PROPER = /^(Hami|Juan|Canary|Korean|Kentucky|Anaheim|Fresno|Hungarian|Hubbard|Thai|Santa|Meyer|Swiss|Chinese|Brussels|Jerusalem|Dau|Italian|English|American|Crenshaw|Galia|Gaya|Lolla|Boston)\b/;
+export function displayName(commodity) {
+  if (NAMES[commodity]) return NAMES[commodity];
+  const [group, ...rest] = commodity.replace(/\s*\(.*?\)/g, '').split(', ');
+  const text = rest.length ? `${rest.join(' ').replace(/ types?$/i, '')} ${group.toLowerCase()}` : group;
+  const [first, ...words] = text.split(' ');
+  return [first, ...words.map((w) => (PROPER.test(w) ? w : w.toLowerCase()))].join(' ').replace(/^./, (c) => c.toUpperCase());
+}
+// The form that goes before "prices": "Lemon prices", "Green bean prices", "Cherry prices".
+const KEEP_PLURAL = /(greens|asparagus|citrus|cress|dates|chives|haricots verts|batatas|molasses|cookies|grits|us|ss|is)$/i;
+export const singularName = (name) => (name === 'Cookies' ? 'Cookie' : KEEP_PLURAL.test(name) ? name : name.replace(/leaves$/i, 'leaf').replace(/ies$/, 'y').replace(/(o|sh|ch)es$/, '$1').replace(/s$/, ''));
 const escapeRe = (w) => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 // Every commodity USDA quotes becomes a family; curated ones merge sub-commodities and carry an emoji.
 export function autoFamily(commodity) {
   const words = commodity.replace(/\(.*?\)/g, ' ').split(/[\s,/]+/).filter((w) => w && !/^(type|types|dry)$/i.test(w));
   const pattern = words.map((w) => `(?=.*\\b${escapeRe(w.toLowerCase().replace(/s$/, ''))}s?\\b)`).join('');
-  return { slug: slugify(commodity), name: commodity, singular: commodity, matches: [commodity], description: `${commodity} by market, product and package.`, news: new RegExp(`^${pattern}`, 'i'), auto: true };
+  const name = displayName(commodity);
+  return { slug: slugify(commodity), name, singular: singularName(name), matches: [commodity], description: `${name} by market, product and package.`, news: new RegExp(`^${pattern}`, 'i'), auto: true };
 }
-export const familyFor = (commodity) => curated.find((f) => f.matches.includes(commodity)) ?? (NONFOOD.has(commodity) ? null : autoFamily(commodity));
+const merged = MERGED.map((m) => ({ ...autoFamily(m.matches[0]), ...m, singular: singularName(m.name), description: `${m.name} by market, product and package.` }));
+export const familyFor = (commodity) => curated.find((f) => f.matches.includes(commodity)) ?? merged.find((f) => f.matches.includes(commodity)) ?? (NONFOOD.has(commodity) ? null : autoFamily(commodity));
 // USDA report metadata for the about page. IDs match sources.json in the dataset pipeline.
 export const reports = {
   'usda-2393': { name: 'Idaho Falls shipping point onions and potatoes', stage: 'Shipping Point', cadence: 'Daily' },
@@ -79,9 +114,14 @@ export const reports = {
   'usda-2756': { name: 'US grocery store chicken features', stage: 'Retail - Livestock/Poultry/Egg', cadence: 'Weekly' },
   'usda-2867': { name: 'US grocery store turkey features', stage: 'Retail - Livestock/Poultry/Egg', cadence: 'Weekly' },
   'usda-3647': { name: 'National wholesale turkey', stage: 'Point of Sale - Poultry', cadence: 'Weekly' },
+  'bls-ap': { name: 'BLS average prices, US city average', stage: 'Retail - Consumer', cadence: 'Monthly' },
+  'ers-wholesale': { name: 'USDA ERS wholesale prices', stage: 'Terminal', cadence: 'Monthly' },
 };
+// Where a price comes from, by publisher: BLS and ERS prices are not USDA Market News quotes.
+export const sourceLink = (id) => (id === 'bls-ap' ? { name: 'US Bureau of Labor Statistics, average prices', href: 'https://www.bls.gov/cpi/factsheets/average-prices.htm' } : id === 'ers-wholesale' ? { name: 'USDA Economic Research Service, wholesale prices', href: 'https://www.ers.usda.gov/data-products/livestock-and-meat-domestic-data' } : { name: `USDA Market News, ${reports[id]?.name ?? id}`, href: `https://mymarketnews.ams.usda.gov/viewReport/${id.replace('usda-', '')}` });
 export const RETAIL = 'Retail - Specialty Crops';
 export const RETAIL_STAGES = new Set(['Retail - Specialty Crops', 'Retail - Livestock/Poultry/Egg']);
+export const STORE = 'Retail - Consumer';
 export const isRetail = (stage) => RETAIL_STAGES.has(stage);
 export const stageName = (s) => ({ 'Shipping Point': 'Shipping point', Terminal: 'Wholesale', 'Point of Sale - Eggs': 'Wholesale', 'Point of Sale - Poultry': 'Wholesale', 'Retail - Specialty Crops': 'Retail promotion', 'Retail - Livestock/Poultry/Egg': 'Retail promotion', 'Retail - Consumer': 'Store price' }[s] ?? s);
 // USDA writes 'N/A' and 'None' for attributes that do not apply; neither is a fact worth showing.
@@ -109,7 +149,21 @@ const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', '
 export const dateLabel = (s) => { const [y, m, d] = s.split('-'); return `${Number(d)} ${MONTHS[Number(m) - 1]} ${y}`; };
 export const monthLabel = (s) => { const [y, m] = s.split('-'); return `${MONTHS[Number(m) - 1]} ${y}`; };
 export const addDays = (iso, days) => new Date(Date.parse(iso) + days * DAY).toISOString().slice(0, 10);
-export const unitLabel = (pkg) => (/^(per|each)\b/i.test(pkg) ? pkg : /^(lb|dozen|carton of|bag of)/.test(pkg) ? `per ${pkg}` : `per ${pkg.replace(/s$/, '')}`);
+// The unit a price is for, in words: "per 50 lb sack", "per carton of 12 1-lb film bags", "per lb". USDA sometimes quotes
+// a package by another unit ("PER LB" for a 30 lb container), given as `sold`, which then is the unit.
+const CONTAINERS = /\b(cartons|crates|flats|sacks|containers|bags|bundles|bins|baskets|lugs)\b/g;
+const BLS_UNITS = { doz: 'dozen', 'gal.': 'gallon', '1/2 gal.': 'half gallon', 'lb.': 'lb' };
+export function unitLabel(pkg, sold) {
+  if (sold) return sold.toLowerCase();
+  if (!pkg || pkg === 'N/A') return 'per package';
+  const plain = pkg.replace(/ \([^)]*\)/g, '');
+  if (/^(per|each)\b/i.test(plain)) return plain;
+  if (BLS_UNITS[plain]) return `per ${BLS_UNITS[plain]}`;
+  // What the price buys is the outer container; anything packed inside it follows "of".
+  const inner = plain.search(/ \d+ \d[\d/.-]*-(lb|oz|kg|pint|quart|gallon)\b/);
+  const outer = (inner > 0 ? plain.slice(0, inner) : plain).replace(CONTAINERS, (w) => w.slice(0, -1)).replace(/([a-z])\/([a-z])/g, '$1 or $2').replace(/^(\w+) (\d) layer\b/, '$2-layer $1').replace(/ oz\.$/, ' oz');
+  return `per ${outer}${inner > 0 ? ` of${plain.slice(inner)}` : ''}`;
+}
 // A quote is the reported range or the retail advertised average. It uses "to" instead of a dash, which reads aloud clearly.
 export function quote(row) {
   if (row.advertised_average !== null && row.advertised_average !== undefined) return money(row.advertised_average);
@@ -118,24 +172,54 @@ export function quote(row) {
   if (row.high !== null) return `${money(row.high)} high only`;
   return 'Not quoted';
 }
-export const priced = (row) => row && !row.ambiguous && (row.advertised_average !== null || row.low !== null || row.high !== null);
+export const priced = (row) => row && !row.ambiguous && !row.suspect && (row.advertised_average !== null || row.low !== null || row.high !== null);
 // Sub-commodities such as "Lettuce, Iceberg" keep their distinguishing word in the product label.
 export function productLabel(d, commodity, plain = commodity) {
+  // A BLS item is named by its specification ("Milk, fresh, whole, fortified, per gal."), so two milks stay two products.
+  if (d.item_code && d.item) return d.item.replace(/, per .*$/, '');
+  // The turkey report names the cut; the same cut is reported as sold and as offered, for home and for export.
+  if (d.market_type === 'Point of Sale - Poultry' && clean(d.item)) return [clean(d.item), clean(d.class).toLowerCase(), clean(d.size), clean(d.condition).toLowerCase(), clean(d.description) && !d.item.includes(d.description) ? clean(d.description).toLowerCase() : '', clean(d.grade) === 'Pet Food' ? 'pet food' : '', clean(d.environment) === 'Conventional' ? '' : clean(d.environment).toLowerCase(), d.trade_status === 'Export' ? 'export' : '', d.offer === 'Yes' ? 'asking price' : ''].filter(Boolean).join(', ');
   const organic = ['Y', 'Yes'].includes(d.organic) ? 'Organic' : '';
   const kind = commodity !== plain && commodity.includes(', ') ? commodity.split(', ').slice(1).join(' ') : '';
   return [kind, titleCase(d.var ?? d.variety), clean(d.type), clean(d.section) && d.section !== d.type ? clean(d.section) : '', clean(d.properties), clean(d.item_size), clean(d.class), clean(d.color), clean(d.egg_type), clean(d.package_size), clean(d.environment) === 'Conventional' ? '' : clean(d.environment), clean(d.grade), organic, clean(d.qualifier), clean(d.repack) && 'Repacked', clean(d.appearance), clean(d.condition) === 'Fresh' ? '' : clean(d.condition)]
     .filter(Boolean).join(', ') || commodity;
 }
+// The unit USDA names for the price when it is not the package: "PER LB", "PER MELON".
+const soldBy = (d) => (/^(per |each$)/i.test(d.unit_sales ?? '') ? d.unit_sales : null);
 export const originLabel = (d) => titleCase(clean(d.district)) || titleCase(clean(d.origin)) || '';
+// A quote far outside the ones around it is a misprint in the source (a $23 carton printed as $232). It stays in the
+// history and the download as published, but no headline, change or range uses it. The rule, for wholesale and shipping
+// point quotes only since ad prices do swing this much: a high more than five times its own low, or a price, however many
+// reports in a row repeat it (up to ten), at least five times the median of the three before it and of the three after
+// it, or at most a fifth. With quotes on one side only, eight times. Neighbours more than 45 days away do not count.
+const SUSPECT = { factor: 5, oneSided: 8, repeats: 10, days: 45 };
+const median = (v) => { const s = [...v].sort((a, b) => a - b); return s.length % 2 ? s[(s.length - 1) / 2] : (s[s.length / 2 - 1] + s[s.length / 2]) / 2; };
+export function flagSuspects(observations) {
+  const rows = observations.filter(priced);
+  const far = (value, list, factor) => { const m = median(list); return value / m >= factor || value / m <= 1 / factor; };
+  const flagged = new Set(rows.filter((r) => r.low !== null && r.high !== null && r.low > 0 && r.high / r.low >= SUSPECT.factor));
+  const clean = rows.filter((r) => !flagged.has(r) && midpoint(r) > 0);
+  for (let i = 0, j; i < clean.length; i = j + 1) {
+    for (j = i; j + 1 < clean.length && midpoint(clean[j + 1]) === midpoint(clean[i]);) j++;
+    if (j - i >= SUSPECT.repeats) continue;
+    const near = (r, date) => Math.abs(Date.parse(r.date) - Date.parse(date)) <= SUSPECT.days * DAY;
+    const before = clean.slice(Math.max(0, i - 3), i).filter((r) => near(r, clean[i].date)).map(midpoint), after = clean.slice(j + 1, j + 4).filter((r) => near(r, clean[j].date)).map(midpoint);
+    const value = midpoint(clean[i]);
+    const wrong = before.length && after.length ? far(value, before, SUSPECT.factor) && far(value, after, SUSPECT.factor) : before.length + after.length === 3 && far(value, [...before, ...after], SUSPECT.oneSided);
+    if (wrong) for (const r of clean.slice(i, j + 1)) flagged.add(r);
+  }
+  return flagged.size ? observations.map((r) => (flagged.has(r) ? { ...r, suspect: true } : r)) : observations;
+}
 export function groupSeries(rows, plain) {
   const map = new Map();
   for (const row of rows) { let group = map.get(row.series_id); if (!group) { group = { id: row.series_id, rows: [] }; map.set(group.id, group); } group.rows.push(row); }
   return [...map.values()].map((group) => {
     const byDate = Map.groupBy(group.rows, (r) => r.date);
     // Two records for one product and date cannot be resolved; they are shown as a conflict, never averaged.
-    const observations = [...byDate.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([, items]) => items.length === 1 ? items[0] : { ...items[0], low: null, high: null, mostly_low: null, mostly_high: null, advertised_average: null, comment: null, ambiguous: true });
+    const reported = [...byDate.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([, items]) => items.length === 1 ? items[0] : { ...items[0], low: null, high: null, mostly_low: null, mostly_high: null, advertised_average: null, comment: null, ambiguous: true });
+    const observations = isRetail(reported[0].market_stage) || reported[0].market_stage === STORE ? reported : flagSuspects(reported);
     const latest = observations.at(-1); const d = latest.dimensions;
-    return { id: group.id, source_id: latest.source_id, dimensions: d, market: titleCase(latest.market), stage: stageName(latest.market_stage), retail: isRetail(latest.market_stage), origin: originLabel(d), package: latest.package, product: productLabel(d, latest.commodity, plain ?? latest.commodity), commodity: latest.commodity, firstDate: observations[0].date, lastDate: latest.date, count: observations.length, latest, observations };
+    return { id: group.id, source_id: latest.source_id, dimensions: d, market: titleCase(latest.market), stage: stageName(latest.market_stage), retail: isRetail(latest.market_stage), sold: soldBy(d), origin: originLabel(d), package: latest.package, product: productLabel(d, latest.commodity, plain ?? latest.commodity), commodity: latest.commodity, firstDate: observations[0].date, lastDate: latest.date, count: observations.length, latest, observations };
   }).sort((a, b) => b.lastDate.localeCompare(a.lastDate) || b.count - a.count || a.id.localeCompare(b.id));
 }
 export const marketKey = (s) => `${s.stage}: ${s.market}${s.origin ? ', ' + s.origin : ''}`;
@@ -187,20 +271,6 @@ export function summarize(series) {
   const yearLow = yearRows.reduce((b, r) => (lowOf(r) !== null && (!b || lowOf(r) < lowOf(b)) ? r : b), null);
   const yearHigh = yearRows.reduce((b, r) => (highOf(r) !== null && (!b || highOf(r) > highOf(b)) ? r : b), null);
   return { latest, weekAgo, monthAgo, yearAgo, weekChange: pctChange(latest, weekAgo), monthChange: pctChange(latest, monthAgo), yearChange: pctChange(latest, yearAgo), gap: longestGap(yearRows), yearLow, yearHigh, yearReports: yearRows.length, sparkline: yearRows.map((r) => ({ date: r.date, low: r.low, high: r.high, advertised_average: r.advertised_average })) };
-}
-// The benchmark for a commodity is the product USDA quoted most consistently over the past two years and still quotes.
-// A family can name the everyday commodity to prefer (iceberg over mesclun) so the headline row stays recognisable.
-export function pickBenchmark(groups, lastDate, prefer = [], preferSeries = () => false) {
-  const rank = { 'Shipping point': 0, Wholesale: 1, 'Retail promotion': 2, 'Store price': 3 };
-  const recent = groups.filter((s) => !s.retail && priced(s.latest) && s.lastDate >= addDays(lastDate, -7));
-  const pool = recent.length ? recent : groups.filter((s) => priced(s.latest));
-  const preference = (s) => { const i = prefer.indexOf(s.commodity); return i < 0 ? prefer.length : i; };
-  // A headline row should be able to say what the product cost 4 weeks and a year earlier.
-  const comparable = (s) => (nearest(s.observations, addDays(lastDate, -28), 4) ? 1 : 0) + (nearest(s.observations, addDays(lastDate, -364), 7) ? 1 : 0);
-  const score = (s) => s.observations.filter((r) => priced(r) && r.date > addDays(lastDate, -730)).length;
-  // National figures beat regional ones for a headline; Alaska should never be the benchmark for chicken.
-  const national = (s) => (/^national$/i.test(s.market) ? 1 : 0);
-  return pool.sort((a, b) => Number(preferSeries(b)) - Number(preferSeries(a)) || preference(a) - preference(b) || rank[a.stage] - rank[b.stage] || national(b) - national(a) || comparable(b) - comparable(a) || score(b) - score(a) || a.id.localeCompare(b.id))[0] ?? groups[0];
 }
 // The seasonal reference band: for the same weeks in every previous year we hold (weekday-aligned, 52-week shifts),
 // the lowest low and the highest high. An envelope, not an average, so no price is invented.
