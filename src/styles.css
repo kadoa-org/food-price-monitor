@@ -361,10 +361,34 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,su
 .protein-ranking b{font-variant-numeric:tabular-nums}
 @media (max-width:640px){.protein-scatter--wide{display:none}.protein-scatter--narrow{display:block}.protein-ranking li{grid-template-columns:minmax(0,2fr) minmax(0,3fr)}}
 /* Fast food calories insight (MenuCaloriesChart.jsx). */
-.menu-squares{display:block;width:100%;height:auto;overflow:visible}
-.menu-squares--narrow{display:none}
-.menu-key{display:flex;flex-wrap:wrap;gap:6px 20px;list-style:none;margin:0 0 16px;padding:0;font-size:16px}
+.menu-key{display:flex;flex-wrap:wrap;gap:6px 20px;list-style:none;margin:0 0 12px;padding:0;font-size:16px}
 .menu-key li{display:flex;align-items:center;gap:8px}
-.menu-key i{width:12px;height:12px;flex:none}
-.menu-readout{min-height:3em;margin:12px 0 0;font-size:16px}
-@media (max-width:640px){.menu-squares--wide{display:none}.menu-squares--narrow{display:block}}
+.menu-key li>i:not(.dish-dot){width:12px;height:12px;flex:none}
+.menu-hint{margin:0 0 16px;font-size:16px;color:var(--dk-muted)}.menu-hint__tap{display:none}
+@media (hover:none){.menu-hint__point{display:none}.menu-hint__tap{display:inline}}
+.menu-items{position:relative}.menu-items--narrow{display:none}
+.menu-items:focus-visible{outline:3px solid var(--dk-focus);outline-offset:4px}
+.menu-items svg{display:block;width:100%;height:auto;overflow:visible;cursor:default;touch-action:manipulation}
+.menu-card{position:absolute;z-index:2;width:max-content;max-width:min(260px,80%);padding:10px 14px 12px;background:#fff;border:2px solid var(--dk-ink);font-size:16px;line-height:20px;pointer-events:none;transform:translate(var(--menu-card-x,-50%),calc(-100% - 12px))}
+.menu-card--below{transform:translate(var(--menu-card-x,-50%),12px)}.menu-card--start{--menu-card-x:-16px}.menu-card--end{--menu-card-x:calc(-100% + 16px)}
+.menu-card span{display:block}.menu-card .menu-card__name{font-weight:700}
+.menu-card .menu-card__where{display:flex;align-items:center;gap:6px;margin-top:2px;color:var(--dk-muted)}.menu-card__where i{width:10px;height:10px;flex:none}
+.menu-card .menu-card__figure{margin:8px 0 2px}.menu-card__figure b{font-size:24px;line-height:28px;font-variant-numeric:tabular-nums}
+.menu-card .menu-card__note{color:var(--dk-muted)}
+.menu-summary{margin:0 0 16px;font-size:19px;line-height:25px;max-width:var(--dk-text-column,720px)}
+.dish-dot{display:block;flex:none;width:14px;height:14px;border:2px solid #505a5f;border-radius:50%;background:#505a5f}
+.dish-dot--then{background:#fff}.dish-dot--up{background:#D55E00;border-color:#D55E00}.dish-dot--down{background:#0072B2;border-color:#0072B2}
+.dish-axis,.dish-changes li{display:grid;grid-template-columns:270px minmax(0,1fr) 124px;gap:0 24px}
+.dish-axis div{grid-column:2;position:relative;height:24px;font-size:16px;color:var(--dk-muted)}
+.dish-axis span{position:absolute;transform:translateX(-50%);white-space:nowrap}.dish-axis span:first-child{transform:none}
+.dish-changes{list-style:none;margin:0;padding:0;font-size:16px;line-height:20px}
+.dish-changes li{align-items:center;border-top:1px solid var(--dk-rule-soft,#e5e6e7)}
+.dish__name,.dish__change{padding:7px 0}.dish__name span,.dish__change span{display:block;color:var(--dk-muted)}
+.dish__track{position:relative;align-self:stretch;min-height:32px}
+.dish__track i{position:absolute}.dish__grid{top:0;bottom:0;width:1px;background:#e5e6e7}
+.dish__line{top:50%;height:4px;margin-top:-2px;background:#505a5f}
+.dish__track .dish-dot{top:50%;margin:-7px 0 0 -7px}
+.dish--up .dish__line{background:#D55E00}.dish--down .dish__line{background:#0072B2}
+.dish__change{text-align:right;font-variant-numeric:tabular-nums}.dish__change b{font-size:19px}.dish--up .dish__change b{color:#b34f00}.dish--down .dish__change b{color:#005a8c}
+@media (max-width:640px){.menu-items--wide{display:none}.menu-items--narrow{display:block}
+.dish-axis,.dish-changes li{grid-template-columns:minmax(0,1fr) auto;gap:0 16px}.dish-axis div{grid-column:1/-1}.dish__track{grid-column:1/-1;grid-row:2;margin-bottom:8px}.dish__name,.dish__change{padding-bottom:2px}}

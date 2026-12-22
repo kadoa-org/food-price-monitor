@@ -33,18 +33,9 @@ export function buildMenu({ chains, pairs }) {
 
 export const MENU_TITLE = 'Calories in fast food menu items by chain';
 
-// Items named on the charts, by chain and item: the text, and the side of the square it sits on (right, left, top, or `s` for
-// above and starting at the square). A dish
-// that leaves the menu loses its label and nothing else.
-export const CHANGE_LABELS = {
-  'Burger King|Whopper': ['Whopper', 't'], 'Burger King|Double Whopper': ['Double Whopper', 't'], 'Burger King|Bacon King': ['Bacon King', 't'], 'Burger King|Egg-Normous Burrito': ['Egg-Normous Burrito', 't'],
-  "McDonald's|Big Mac": ['Big Mac', 't'],
-  'KFC|KFC Famous Bowl': ['Famous Bowl', 't'], 'KFC|Extra Crispy Chicken Breast': ['Extra Crispy breast', 'r'],
-  "Carl's Jr.|Big Country Breakfast Burrito": ['Big Country Burrito', 't'], "Carl's Jr.|Steak & Egg Burrito": ['Steak & Egg Burrito', 't'],
-  'Chick-fil-A|Grilled Chicken Sandwich': ['Grilled Chicken Sandwich', 'r'],
-  "Arby's|Ham & Swiss Melt": ['Ham & Swiss Melt', 'r'],
-};
-// Each chain's best known main and its largest one, and the largest items that are not mains.
+// Items named on the menu chart, by chain and item: the text, and the side of the square it sits on (right, left, top, or `s`
+// for above and starting at the square). Each chain's best known main and its largest one, and the largest items that are not
+// mains. A dish that leaves the menu loses its label and nothing else.
 export const MENU_LABELS = {
   "Carl's Jr.|Famous Star with Cheese - Single": ['Famous Star', 't'], "Carl's Jr.|El Diablo - Triple": ['Triple El Diablo', 't'],
   'Burger King|Whopper': ['Whopper', 't'], 'Burger King|Triple Whopper with Bacon & Cheese': ['Triple Whopper with Bacon & Cheese', 't'],
@@ -84,24 +75,33 @@ export function splitRows(menus, { step, max, width, head, gutter = 5, named = (
   return { rows, x: (v) => (v / step) * cell, size, cell, height: y };
 }
 
-// One row per chain, one square per dish, stacked up from the row's line in columns `step` calories wide. `value` reads
-// the number a dish sits at. Dishes for which `named` is true go on top of their stack, so a label above it points at them. `head` is the room above each row's tallest stack, for its name and the labels of its dishes.
-export function stackRows(rows, { value, step, min, max, width, head, named = () => false, gap = 0.12 }) {
-  const cell = width / ((max - min) / step + 1);
-  const x = (v) => ((v - min) / step) * cell; // left edge of the column that starts at v
-  let y = 0;
-  const placed = rows.map((row) => {
-    const heights = new Map();
-    const squares = [...row.items].sort((a, b) => named(a, row) - named(b, row) || value(a) - value(b)).map((item) => {
-      const column = Math.floor(value(item) / step) * step, level = heights.get(column) ?? 0;
-      heights.set(column, level + 1);
-      return { item, x: x(column) + (cell * gap) / 2, level };
-    });
-    const top = y, base = top + head + Math.max(...heights.values()) * cell;
-    y = base;
-    return { row, top, base, squares: squares.map((s) => ({ ...s, y: base - (s.level + 1) * cell })) };
-  });
-  return { rows: placed, x, size: cell * (1 - gap), cell, height: y };
+// The square a pointer means: the closest one within `reach` of it, because the squares are too small to land on exactly.
+export function nearestSquare(rows, x, y, { size, reach }) {
+  let best = null, least = reach;
+  for (const [r, { squares }] of rows.entries()) for (const [i, s] of squares.entries()) {
+    const d = Math.hypot(Math.max(s.x - x, 0, x - s.x - size), Math.max(s.y - y, 0, y - s.y - size));
+    if (d < least || (d === 0 && best === null)) { best = { r, i }; least = d; }
+  }
+  return best;
+}
+// Where a key moves to: left and right step through a chain's items in order of calories, up and down go to the item with
+// the closest calories at the chain above or below, Home and End to a chain's smallest and largest item.
+export function stepSquare(rows, at, key) {
+  const order = (r) => rows[r].squares.map((s, i) => ({ i, kcal: s.item.kcal })).sort((a, b) => a.kcal - b.kcal || a.i - b.i);
+  if (!at) return { r: 0, i: order(0)[0].i };
+  const list = order(at.r), n = list.findIndex((o) => o.i === at.i);
+  const move = { ArrowLeft: n - 1, ArrowRight: n + 1, Home: 0, End: list.length - 1 }[key];
+  if (move !== undefined) return { r: at.r, i: list[Math.min(list.length - 1, Math.max(0, move))].i };
+  const r = at.r + (key === 'ArrowUp' ? -1 : 1);
+  if (r < 0 || r >= rows.length) return at;
+  const { kcal } = rows[at.r].squares[at.i].item;
+  return { r, i: order(r).reduce((a, b) => (Math.abs(b.kcal - kcal) < Math.abs(a.kcal - kcal) ? b : a)).i };
+}
+
+// The dishes sold in both years, for one chain or all of them: the largest change first, whichever way it went.
+export function dishChanges(m, chain = null) {
+  const rows = m.pairs.filter((p) => !chain || p.chain === chain).sort((a, b) => Math.abs(b.change) - Math.abs(a.change) || b.change - a.change || a.item.localeCompare(b.item));
+  return { rows, up: count(rows, (p) => p.change > 0), down: count(rows, (p) => p.change < 0), same: count(rows, (p) => p.change === 0) };
 }
 
 // Where a dish's label goes. A label above a square clears the taller stacks beside it, and near the right edge it ends at

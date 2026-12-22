@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test';
 import menuFile from '../src/menuItems.json';
-import { CHANGE_LABELS, HALF_DAY, MENU_LABELS, buildMenu, menuCsv, splitRows, stackRows } from '../src/menuCalories.mjs';
+import { HALF_DAY, MENU_LABELS, buildMenu, dishChanges, menuCsv, nearestSquare, splitRows, stepSquare } from '../src/menuCalories.mjs';
 
 const chain = (name, ...kcal) => ({ name, source: 'https://example.com', date: '2026-12-22', items: kcal.map((k, i) => ({ name: `Dish ${i}`, kcal: k, kind: 'main' })) });
 const pair = (chainName, item, then, now) => ({ chain: chainName, item, then, now });
@@ -12,11 +12,26 @@ test('summarises each chain and finds the one that changed most', () => {
   expect(m.menus.map((c) => c.median)).toEqual([700, 650]);
   expect([m.hero.name, m.hero.up]).toEqual(['A', 1]);
 });
-test('stacks dishes that share a column, named ones on top, without overlap', () => {
-  const rows = [{ name: 'A', items: [{ name: 'x', kcal: 510 }, { name: 'y', kcal: 520 }, { name: 'z', kcal: 530 }] }];
-  const { rows: [row], cell } = stackRows(rows, { value: (i) => i.kcal, step: 25, min: 500, max: 600, width: 100, head: 10, named: (i) => i.name === 'x' });
-  expect(row.squares.map((s) => [s.item.name, s.level])).toEqual([['y', 0], ['z', 0], ['x', 1]]);
-  expect(row.base).toBe(10 + 2 * cell);
+test('lists the largest change first, whichever way it went', () => {
+  const m = buildMenu({ ...small, pairs: [...small.pairs, pair('B', 'Dish 2', 1050, 900)] });
+  expect(dishChanges(m).rows.map((p) => p.change)).toEqual([-150, 100, -10, 0]);
+  const b = dishChanges(m, 'B');
+  expect([b.rows.length, b.up, b.down, b.same]).toEqual([3, 0, 2, 1]);
+});
+const grid = [
+  { squares: [{ x: 50, y: 0, item: { kcal: 500 } }, { x: 10, y: 0, item: { kcal: 100 } }] },
+  { squares: [{ x: 0, y: 100, item: { kcal: 50 } }, { x: 45, y: 100, item: { kcal: 450 } }] },
+];
+test('a pointer picks the closest square within reach, and nothing further away', () => {
+  const pick = (x, y) => nearestSquare(grid, x, y, { size: 5, reach: 20 });
+  expect([pick(52, 2), pick(20, 8), pick(44, 90), pick(30, 50)]).toEqual([{ r: 0, i: 0 }, { r: 0, i: 1 }, { r: 1, i: 1 }, null]);
+});
+test('arrow keys step by calories and between chains, and stop at the ends', () => {
+  const walk = (...keys) => keys.reduce((at, k) => stepSquare(grid, at, k), null);
+  expect(walk('ArrowRight')).toEqual({ r: 0, i: 1 });
+  expect(walk('ArrowRight', 'ArrowRight', 'ArrowRight')).toEqual({ r: 0, i: 0 });
+  expect(walk('ArrowRight', 'End', 'ArrowDown')).toEqual({ r: 1, i: 1 });
+  expect(walk('ArrowRight', 'ArrowUp')).toEqual({ r: 0, i: 1 });
 });
 test('stacks mains up from the line and the rest down, named items at the outer end', () => {
   const rows = [{ name: 'A', items: [{ name: 'x', kcal: 500, kind: 'dessert' }, { name: 'y', kcal: 505, kind: 'main' }, { name: 'z', kcal: 500, kind: 'main' }] }];
@@ -35,9 +50,7 @@ test('the committed menus fit the charts, and every named dish is still on the m
   const pairs = new Set(m.pairs.map((p) => `${p.chain}|${p.item}`));
   expect(menus.size).toBe(m.items);
   expect(Object.keys(MENU_LABELS).filter((k) => !menus.has(k))).toEqual([]);
-  expect(Object.keys(CHANGE_LABELS).filter((k) => !pairs.has(k))).toEqual([]);
   expect([...pairs].filter((k) => !menus.has(k))).toEqual([]);
   for (const c of m.menus) for (const i of c.items) expect(i.kcal >= 5 && i.kcal < 1440).toBe(true);
-  for (const p of m.pairs) expect(p.change >= -150 && p.change < 250).toBe(true);
   expect(menuCsv(m).trim().split('\n')).toHaveLength(m.items + 1);
 });

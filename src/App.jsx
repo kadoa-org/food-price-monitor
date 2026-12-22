@@ -21,7 +21,7 @@ import SurveyCompare from './SurveyCompare';
 import { BLS_URL, GAO_URL, SHRINK_SLUG } from './shrinkflation.mjs';
 import { DENSITY, ProteinRanking, ProteinScatter, groupOf, proteinPrice } from './ProteinChart';
 import { PORTION, PROTEIN_SLUG } from './protein.mjs';
-import { ChangeSquares, ItemSquares, signed as signedCalories } from './MenuCaloriesChart';
+import { DishChanges, ItemSquares, signed as signedCalories } from './MenuCaloriesChart';
 import { HALF_DAY, KINDS, MENU_SLUG, shortName } from './menuCalories.mjs';
 import { ItemsAndSales, ShareOfRise, SizeChanges } from './ShrinkCharts';
 
@@ -541,7 +541,7 @@ function MenuInsight({ page }) {
       title="Menu items by calories, at each chain"
       description={`Each square is one of ${kcalText(m.items)} items for one person, December 2026. Chains are in order of their median main.`}
       tabs={[
-        { label: 'Chart', content: <ItemSquares rows={m.menus} label={`Calories in ${m.items} menu items at ${m.menus.length} chains; the Tabular data tab lists every item`} /> },
+        { label: 'Chart', content: <ItemSquares menus={m.menus} pairs={m.pairs} label={`Calories in ${kcalText(m.items)} menu items at ${m.menus.length} chains; the Tabular data tab lists every item`} /> },
         { label: 'Tabular data', short: 'Tabular', content: <DataTable rows={items} rowKey={(r) => `${r.chain}|${r.name}`} columns={[
           { key: 'name', header: 'Item', render: (r) => r.name },
           { key: 'chain', header: 'Chain', render: (r) => r.chain },
@@ -553,10 +553,10 @@ function MenuInsight({ page }) {
     />
     <ChartCard
       id="menu-change-title"
-      title="Change in calories since 2017, by dish"
-      description={`Each square is a dish sold under the same name and size in January 2017 and December 2026, ${m.pairs.length} in all.`}
+      title="Calories in 2017 and now, by dish"
+      description={`The ${m.pairs.length} dishes sold under the same name and size in January 2017 and December 2026, largest change first.`}
       tabs={[
-        { label: 'Chart', content: <ChangeSquares rows={m.changes} hero={m.hero.name} label={`Change in calories of ${m.pairs.length} dishes at ${m.changes.length} chains since 2017; the Tabular data tab lists every dish`} /> },
+        { label: 'Chart', content: <DishChanges m={m} /> },
         { label: 'Tabular data', short: 'Tabular', content: <DataTable rows={m.pairs} rowKey={(r) => `${r.chain}|${r.item}`} columns={[
           { key: 'item', header: 'Dish', render: (r) => r.item },
           { key: 'chain', header: 'Chain', render: (r) => r.chain },
