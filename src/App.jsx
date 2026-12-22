@@ -21,6 +21,8 @@ import SurveyCompare from './SurveyCompare';
 import { BLS_URL, GAO_URL, SHRINK_SLUG } from './shrinkflation.mjs';
 import { DENSITY, ProteinRanking, ProteinScatter, groupOf, proteinPrice } from './ProteinChart';
 import { PORTION, PROTEIN_SLUG } from './protein.mjs';
+import { ChangeSquares, ItemSquares, signed as signedCalories } from './MenuCaloriesChart';
+import { HALF_DAY, KINDS, MENU_SLUG, shortName } from './menuCalories.mjs';
 import { ItemsAndSales, ShareOfRise, SizeChanges } from './ShrinkCharts';
 
 const url = (slug) => `${BASE}/commodity/${slug}`;
@@ -464,6 +466,7 @@ function InsightsIndex({ page }) {
 function Insight({ page }) {
   // The source was down when this page's data was built; the page keeps its address and says so.
   if ([page.protein, page.shrink, page.turkey].includes(null)) return <><div className="title-block"><h1 className="dk-h1">{page.title}</h1><p className="lede">{page.summary}</p></div><p role="alert">The figures for this page could not be loaded in this update. They return with the next one.</p></>;
+  if (page.slug === MENU_SLUG) return <MenuInsight page={page} />;
   if (page.slug === PROTEIN_SLUG) return <ProteinInsight page={page} />;
   if (page.slug === SHRINK_SLUG) return <ShrinkInsight page={page} />;
   if (page.slug === THANKSGIVING_SLUG) return <TurkeyInsight page={page} />;
@@ -522,6 +525,56 @@ function ProteinInsight({ page }) {
         <li>These are average prices, so sales, store brands and bulk packs can cost much less.</li>
         <li>Protein quality is not adjusted for. Most plant proteins hold less of one or more essential amino acids than meat, eggs, dairy or soy.</li>
         <li>Protein powder, tempeh and seitan are left out because no public national price covers them on their own.</li>
+      </ul>
+    </section>
+  </>;
+}
+// ── Fast food calories: every item on the chains' menus today, and the dishes sold in both 2017 and now.
+const kcalText = (v) => Math.round(v).toLocaleString('en-US');
+function MenuInsight({ page }) {
+  const m = page.menu, subway = m.menus.some((c) => c.name === 'Subway');
+  const items = m.menus.flatMap((c) => c.items.map((i) => ({ ...i, chain: c.name }))).sort((a, b) => b.kcal - a.kcal);
+  return <>
+    <div className="title-block"><h1 className="dk-h1">{page.title}</h1><p className="lede">The {shortName(m.top)} at {m.top.chain} has the most calories, {kcalText(m.top.kcal)}. All {m.over} items with {kcalText(HALF_DAY)} calories or more are mains. Outside the mains, the {shortName(m.topOther)} at {m.topOther.chain} comes closest, with {kcalText(m.topOther.kcal)}. At {m.hero.name}, {m.hero.up} of {m.hero.items.length} dishes have more calories than in 2017.</p></div>
+    <ChartCard
+      id="menu-today-title"
+      title="Menu items by calories, at each chain"
+      description={`Each square is one of ${kcalText(m.items)} items for one person, December 2026. Chains are in order of their median main.`}
+      tabs={[
+        { label: 'Chart', content: <ItemSquares rows={m.menus} label={`Calories in ${m.items} menu items at ${m.menus.length} chains; the Tabular data tab lists every item`} /> },
+        { label: 'Tabular data', short: 'Tabular', content: <DataTable rows={items} rowKey={(r) => `${r.chain}|${r.name}`} columns={[
+          { key: 'name', header: 'Item', render: (r) => r.name },
+          { key: 'chain', header: 'Chain', render: (r) => r.chain },
+          { key: 'kind', header: 'Kind', hideBelow: 'sm', render: (r) => KINDS[r.kind] },
+          { key: 'kcal', header: 'Calories', align: 'right', render: (r) => kcalText(r.kcal) },
+        ]} /> },
+        { label: 'Download', content: <><p className="download-intro">Every menu item with its calories, and its 2017 calories where the comparison below covers it, as a gzipped CSV.</p><a className="dk-btn" href={fileUrl(page.common, download(MENU_SLUG))} download>Download CSV (gzip)</a></> },
+      ]}
+    />
+    <ChartCard
+      id="menu-change-title"
+      title="Change in calories since 2017, by dish"
+      description={`Each square is a dish sold under the same name and size in January 2017 and December 2026, ${m.pairs.length} in all.`}
+      tabs={[
+        { label: 'Chart', content: <ChangeSquares rows={m.changes} hero={m.hero.name} label={`Change in calories of ${m.pairs.length} dishes at ${m.changes.length} chains since 2017; the Tabular data tab lists every dish`} /> },
+        { label: 'Tabular data', short: 'Tabular', content: <DataTable rows={m.pairs} rowKey={(r) => `${r.chain}|${r.item}`} columns={[
+          { key: 'item', header: 'Dish', render: (r) => r.item },
+          { key: 'chain', header: 'Chain', render: (r) => r.chain },
+          { key: 'then', header: '2017', align: 'right', hideBelow: 'sm', render: (r) => kcalText(r.then) },
+          { key: 'now', header: '2026', align: 'right', render: (r) => kcalText(r.now) },
+          { key: 'change', header: 'Change', align: 'right', render: (r) => signedCalories(r.change) },
+        ]} /> },
+      ]}
+    />
+    <section className="insight-notes">
+      <SectionHeading>About the data</SectionHeading>
+      <ul>
+        <li>Sources: the US nutrition pages of {m.menus.map((c, i) => <React.Fragment key={c.name}>{i ? (i === m.menus.length - 1 ? ' and ' : ', ') : ''}{external(c.source, c.name)}</React.Fragment>)}, and {external('https://data.cityofnewyork.us/Health/MenuStat/qgc5-ecnb', 'MenuStat')} for January 2017.</li>
+        <li>Combos, kids' meals, family sizes, orders of 15 or more pieces, sauces and toppings are left out.</li>
+        <li>Drinks are shown in medium only, without beer and wine, and those with under 5 calories are left out. Shakes and frozen treats count as desserts.</li>
+        {subway && <li>Subway's guide lists no drinks. Its footlongs are counted as two 6-inch servings, as the guide says to, which raises its median. KFC sells single pieces of chicken as mains, which lowers its own.</li>}
+        <li>The comparison with 2017 leaves out items where cheese, dressing or syrup seems to be counted in only one of the two years: all of Subway, salads at Chick-fil-A and Wendy's, pancakes, French toast sticks and McDonald's Big Breakfast.</li>
+        <li>A change can come from a new recipe, a new portion size or a new lab analysis. The chains do not say which.</li>
       </ul>
     </section>
   </>;

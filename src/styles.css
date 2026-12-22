@@ -360,3 +360,11 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,su
 .protein-ranking__bar{flex:none;height:16px;border:2px solid;box-sizing:border-box}
 .protein-ranking b{font-variant-numeric:tabular-nums}
 @media (max-width:640px){.protein-scatter--wide{display:none}.protein-scatter--narrow{display:block}.protein-ranking li{grid-template-columns:minmax(0,2fr) minmax(0,3fr)}}
+/* Fast food calories insight (MenuCaloriesChart.jsx). */
+.menu-squares{display:block;width:100%;height:auto;overflow:visible}
+.menu-squares--narrow{display:none}
+.menu-key{display:flex;flex-wrap:wrap;gap:6px 20px;list-style:none;margin:0 0 16px;padding:0;font-size:16px}
+.menu-key li{display:flex;align-items:center;gap:8px}
+.menu-key i{width:12px;height:12px;flex:none}
+.menu-readout{min-height:3em;margin:12px 0 0;font-size:16px}
+@media (max-width:640px){.menu-squares--wide{display:none}.menu-squares--narrow{display:block}}

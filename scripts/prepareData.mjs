@@ -14,6 +14,7 @@ import { GROCERY_CATEGORIES, GROCERY_FILES, GROCERY_FOODS, GROCERY_INDEXES, buil
 import { BASE, addDays, curated, familyFor, marketKey, newsFamilies, groupSeries, markonNews, movers, nearest, priced, reports, summarize, usdaNews, isRetail, unitLabel, quoteShort } from '../src/model.mjs';
 import { HEADLINES, headlineOf, isIndexable, pickHeadline, pickStore } from '../src/headline.mjs';
 import { existsSync } from 'node:fs';
+import { MENU_SLUG, MENU_TITLE, buildMenu, menuCsv } from '../src/menuCalories.mjs';
 import { PROTEIN_FILES, PROTEIN_SLUG, PROTEIN_TITLE, buildProtein, proteinCsv } from '../src/protein.mjs';
 import { SHRINK_SLUG, buildShrinkflation, shrinkflationCsv, shrinkflationTitle } from '../src/shrinkflation.mjs';
 import { FARM_BUREAU_BLS_FILES, THANKSGIVING_SLUG, THANKSGIVING_SOURCES, buildThanksgiving, compareFarmBureau, thanksgivingBanner, thanksgivingCsv, thanksgivingPageTitle, turkeyNow } from '../src/thanksgiving.mjs';
@@ -165,6 +166,10 @@ try {
 } catch (error) {
   console.error(JSON.stringify({ step: 'thanksgiving', status: 'unavailable', error: error.message }));
 }
+// Fast food calories: the chains' menus as collected (src/menuItems.json), fixed until menu-nutrition/build.py runs again.
+const menu = buildMenu(JSON.parse(await readFile(join(root, 'src/menuItems.json'), 'utf8')));
+await writeFile(join(data, 'downloads', `${MENU_SLUG}.csv.gz`), gzipSync(menuCsv(menu)));
+console.error(JSON.stringify({ step: 'menu-calories', status: 'ok', chains: menu.menus.length, items: menu.items, compared: menu.pairs.length }));
 // Protein cost: USDA's fixed food table (src/proteinFoods.json) priced with the current BLS average prices and indexes.
 let protein = null;
 try {
@@ -425,6 +430,7 @@ try {
 // files it.
 const sentenceList = (items) => items.join(', ').replace(/, ([^,]*)$/, ' and $1');
 const INSIGHTS = [
+  { slug: MENU_SLUG, published: '2026-12-22', format: 'chart', title: MENU_TITLE, summary: `Calories in ${menu.items.toLocaleString('en-US')} menu items at ${menu.menus.length} US fast food chains, and how ${menu.pairs.length} dishes changed since 2017.`, data: { menu } },
   { slug: PROTEIN_SLUG, published: '2026-12-21', format: 'chart', title: PROTEIN_TITLE, summary: protein ? `Protein content of ${protein.rows.length} foods against what 30 grams of that protein cost, from ${protein.rows[0].name.toLowerCase()} to ${protein.rows.at(-1).name.toLowerCase()}, at current US prices.` : 'Protein content of common foods against what 30 grams of that protein cost.', data: { protein } },
   { slug: SHRINK_SLUG, published: '2026-11-21', format: 'research', title: shrink ? shrinkflationTitle(shrink) : 'Shrinkflation in US grocery prices', summary: shrink ? `How much smaller packs added to US grocery prices since 2019, by aisle, from BLS and GAO data: about ${Math.round(shrink.food.share)}% overall, ${Math.round(shrink.ranked[0].share)}% for toilet paper and paper towels.` : 'How much smaller packs added to US grocery prices since 2019.', data: { shrink } },
   { slug: THANKSGIVING_SLUG, published: '2026-11-20', format: 'research', title: turkey ? thanksgivingPageTitle(turkey) : 'Thanksgiving dinner prices', summary: `The Farm Bureau's dinner survey against grocery ads and government prices for the same foods, and what turkey costs wholesale and in US grocery ads.`, data: { turkey } },

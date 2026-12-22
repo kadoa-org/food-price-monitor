@@ -16,6 +16,15 @@ const month = (ym) => `${MONTHS[Number(ym.slice(5, 7)) - 1]} ${ym.slice(0, 4)}`;
 const pct = (v) => `${v > 0 ? '+' : ''}${Math.round(v)}%`;
 
 const builders = {
+  'fast-food-calories': (page) => {
+    // The five chains with the largest items, all of them mains.
+    const short = { 'El Diablo - Triple': 'Triple El Diablo', 'Triple Whopper with Bacon & Cheese': 'Triple Whopper', 'Big Breakfast with Hotcakes': 'Big Breakfast', 'Footlong Meatball Pepperoni': 'Meatball footlong', 'Spicy Angus Cheesesteak Half Pound': 'Half pound cheesesteak' };
+    return {
+      title: page.title, source: "Chains' nutrition pages",
+      key: 'Calories in the largest item, by chain, December 2026.',
+      rows: [...page.menu.menus].sort((a, b) => b.top.kcal - a.top.kcal).slice(0, 5).map((c) => ({ label: short[c.top.name] ?? c.top.name, value: c.top.kcal, text: c.top.kcal.toLocaleString('en-US'), colour: '#0072B2' })),
+    };
+  },
   'protein-cost-by-food': (page) => {
     const p = page.protein, dollars = (v) => (v < 0.995 ? `${Math.round(v * 100)}¢` : `$${v.toFixed(2)}`);
     // Five foods every reader knows, all priced by BLS, from the page's own ranking.
