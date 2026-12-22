@@ -2,12 +2,6 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "outputDirectory": "dist",
   "buildCommand": "vite build && DATA_SOURCE=cdn bun scripts/prerender.mjs",
-  "rewrites": [
-    {
-      "source": "/food-prices/((?!data/|assets/|favicon|apple-touch-icon|robots|sitemap|og-image).*)",
-      "destination": "/food-prices/index.html"
-    }
-  ],
   "headers": [
     {
       "source": "/food-prices/assets/(.*)",
@@ -17,8 +11,49 @@
           "value": "public, max-age=31536000, immutable"
         }
       ]
+    },
+    {
+      "source": "/food-prices/(.*).json",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex"
+        }
+      ]
     }
   ],
   "trailingSlash": false,
-  "cleanUrls": true
+  "cleanUrls": true,
+  "redirects": [
+    {
+      "source": "/food-prices/commodity/peppers",
+      "destination": "/food-prices/commodity/peppers-bell-type",
+      "permanent": true
+    },
+    {
+      "source": "/food-prices/commodity/beans-green",
+      "destination": "/food-prices/commodity/beans-round-green-type",
+      "permanent": true
+    },
+    {
+      "source": "/food-prices/commodity/all-ham",
+      "destination": "/food-prices/commodity/ham",
+      "permanent": true
+    },
+    {
+      "source": "/food-prices/commodity/chops",
+      "destination": "/food-prices/commodity/all-pork-chops",
+      "permanent": true
+    },
+    {
+      "source": "/food-prices/commodity/all-uncooked-ground-beef",
+      "destination": "/food-prices/commodity/ground-beef",
+      "permanent": true
+    },
+    {
+      "source": "/food-prices/commodity/all-uncooked-beef-steaks",
+      "destination": "/food-prices/commodity/steak",
+      "permanent": true
+    }
+  ]
 }

@@ -97,6 +97,12 @@ const builders = {
 const images = load('insights').insights.map(({ slug }) => {
   const build = builders[slug];
   if (!build) throw new Error(`No link preview for insight ${slug}; add a builder to scripts/ogInsights.mjs`);
-  return { out: join(data, `og-${slug}.png`), ...build(load(`insights/${slug}`)) };
+  const page = load(`insights/${slug}`), out = join(data, `og-${slug}.png`);
+  // The page's source was down (no downloads were written): its card carries the title alone.
+  return page.downloads.length ? { out, ...build(page) } : { out, title: page.title, source: 'USDA and BLS', key: page.summary, figures: [] };
 });
-renderOgImages({ name: 'US Food Price Monitor', icon: '🥕', url: 'kadoa.com/food-prices' }, images);
+// Headless Chrome now and then fails to start on a busy machine. That must not stop a data update, so each card gets
+// three tries.
+for (const image of images) for (let attempt = 1; ; attempt++) {
+  try { renderOgImages({ name: 'US Food Price Monitor', icon: '🥕', url: 'kadoa.com/food-prices' }, [image]); break; } catch (error) { if (attempt === 3) throw error; }
+}
