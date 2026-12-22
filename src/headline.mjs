@@ -200,13 +200,15 @@ export function headlineTitle(name, { trade, store, ad }) {
 export function headlineDescription(name, { trade, store, ad }) {
   const parts = [store, trade, ad].filter(Boolean).sort((a, b) => Number(b.status === 'current') - Number(a.status === 'current'));
   if (!parts.length) return `${name} prices: USDA has listed this item without a price. Report dates and markets.`;
-  const text = (h, full) => {
+  // The product a price is for, unless it only repeats the food's name.
+  const named = (h) => (h.product.toLowerCase().includes(name.toLowerCase()) && h.product.length <= name.length + 2 ? '' : ` for ${isMonthly(h) ? lower(h.product) : h.product}`);
+  const text = (h, full, product) => {
     const price = `${plain(h.price)} ${h.unit}`, each = h.per ? ` (${plain(h.per.price)} ${h.per.label})` : '';
     const where = h.kind === 'store' ? 'in US stores' : h.kind === 'ad' ? 'in US grocery ads' : `${h.stage === 'Shipping point' ? 'at shipping point' : 'wholesale'}${h.market === 'National' ? '' : `, ${place(h)}`}`;
-    return `${h.status === 'current' ? '' : 'last price '}${full ? price + each : h.per ? `${plain(h.per.price)} ${h.per.label}` : price} ${where}, ${headlineDate(h)}`;
+    return `${h.status === 'current' ? '' : 'last price '}${full ? price + each : h.per ? `${plain(h.per.price)} ${h.per.label}` : price}${product ? named(h) : ''} ${where}, ${headlineDate(h)}`;
   };
   const tail = [' Price history chart and free CSV.', ' Chart and free CSV.', ''];
   const live = parts.filter((h) => h.status === 'current'), shown = live.length ? live : parts.slice(0, 1);
-  const bodies = [shown.map((h) => text(h, true)), shown.map((h) => text(h, false)), [text(shown[0], false)]].map((list) => `${name} prices: ${list.join('; ')}.`);
+  const bodies = [shown.map((h) => text(h, true, true)), shown.map((h) => text(h, false, true)), shown.length > 1 ? null : shown.map((h) => text(h, true)), shown.map((h) => text(h, false)), [text(shown[0], false)]].filter(Boolean).map((list) => `${name} prices: ${list.join('; ')}.`);
   return fits(bodies.flatMap((b) => tail.map((t) => b + t)), 155);
 }
