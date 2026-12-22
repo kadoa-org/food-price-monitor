@@ -12,7 +12,8 @@
     "preview": "vite preview --host 127.0.0.1 --port 5188",
     "test": "bun test tests",
     "og": "bun scripts/ogImage.mjs && bun scripts/ogInsights.mjs && bun scripts/icons.mjs",
-    "publish": "bun run data && bun run og && bun scripts/publishData.mjs"
+    "publish": "bun run data && bun run og && bun run check --published && bun scripts/publishData.mjs",
+    "check": "bun scripts/checkData.mjs"
   },
   "dependencies": {
     "chart.js": "^4.5.1",
