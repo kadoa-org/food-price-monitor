@@ -25,6 +25,16 @@ const builders = {
       rows: [...page.menu.menus].sort((a, b) => b.top.kcal - a.top.kcal).slice(0, 5).map((c) => ({ label: short[c.top.name] ?? c.top.name, value: c.top.kcal, text: c.top.kcal.toLocaleString('en-US'), colour: '#0072B2' })),
     };
   },
+  'calories-and-protein-per-dollar': (page) => {
+    const v = page.value;
+    // Five foods every reader knows, all priced by BLS, from the page's own ranking.
+    const rows = v.rows.filter((r) => ['Flour', 'White rice', 'Dried beans', 'Eggs', 'Ground beef'].includes(r.name));
+    return {
+      title: 'Calories that one dollar buys, by food', source: 'BLS average prices; USDA FoodData Central',
+      key: `US average prices, ${month(v.month)}.`,
+      rows: rows.map((r) => ({ label: r.name, value: r.kcal, text: Math.round(r.kcal).toLocaleString('en-US'), colour: { grain: '#505a5f', legume: '#CC79A7', dairy: '#0072B2' }[r.group] ?? '#D55E00' })),
+    };
+  },
   'protein-cost-by-food': (page) => {
     const p = page.protein, dollars = (v) => (v < 0.995 ? `${Math.round(v * 100)}¢` : `$${v.toFixed(2)}`);
     // Five foods every reader knows, all priced by BLS, from the page's own ranking.

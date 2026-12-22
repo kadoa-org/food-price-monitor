@@ -21,6 +21,8 @@ import SurveyCompare from './SurveyCompare';
 import { BLS_URL, GAO_URL, SHRINK_SLUG } from './shrinkflation.mjs';
 import { DENSITY, ProteinRanking, ProteinScatter, groupOf, proteinPrice } from './ProteinChart';
 import { PORTION, PROTEIN_SLUG } from './protein.mjs';
+import { DayRanking, ValueScatter, grams, valueGroup } from './FoodValueChart';
+import { DAY, VALUE_SLUG } from './foodValue.mjs';
 import { DishChanges, ItemSquares, signed as signedCalories } from './MenuCaloriesChart';
 import { HALF_DAY, KINDS, MENU_SLUG, shortName } from './menuCalories.mjs';
 import { ItemsAndSales, ShareOfRise, SizeChanges } from './ShrinkCharts';
@@ -465,9 +467,10 @@ function InsightsIndex({ page }) {
 // Each insight page has its own view; the data build gives each only the data it needs.
 function Insight({ page }) {
   // The source was down when this page's data was built; the page keeps its address and says so.
-  if ([page.protein, page.shrink, page.turkey].includes(null)) return <><div className="title-block"><h1 className="dk-h1">{page.title}</h1><p className="lede">{page.summary}</p></div><p role="alert">The figures for this page could not be loaded in this update. They return with the next one.</p></>;
+  if ([page.protein, page.value, page.shrink, page.turkey].includes(null)) return <><div className="title-block"><h1 className="dk-h1">{page.title}</h1><p className="lede">{page.summary}</p></div><p role="alert">The figures for this page could not be loaded in this update. They return with the next one.</p></>;
   if (page.slug === MENU_SLUG) return <MenuInsight page={page} />;
   if (page.slug === PROTEIN_SLUG) return <ProteinInsight page={page} />;
+  if (page.slug === VALUE_SLUG) return <FoodValueInsight page={page} />;
   if (page.slug === SHRINK_SLUG) return <ShrinkInsight page={page} />;
   if (page.slug === THANKSGIVING_SLUG) return <TurkeyInsight page={page} />;
   if (page.slug === FOOD_INFLATION_SLUG) return <FoodInflationInsight page={page} />;
@@ -525,6 +528,54 @@ function ProteinInsight({ page }) {
         <li>These are average prices, so sales, store brands and bulk packs can cost much less.</li>
         <li>Protein quality is not adjusted for. Most plant proteins hold less of one or more essential amino acids than meat, eggs, dairy or soy.</li>
         <li>Protein powder, tempeh and seitan are left out because no public national price covers them on their own.</li>
+      </ul>
+    </section>
+  </>;
+}
+// ── Food value: the calories and grams of protein a dollar buys, for the protein insight's foods and everyday staples.
+const calories = (v) => Math.round(v).toLocaleString('en-US');
+function valueLede(v) {
+  const [first] = v.rows, topProtein = v.rows.reduce((a, b) => (b.protein > a.protein ? b : a)), last = v.rows.at(-1), beef = v.rows.find((r) => r.name === 'Ground beef');
+  const about = (r) => (r.estimate ? 'about ' : '');
+  const both = topProtein === first ? ` and ${grams(first.protein)} of protein, the most of ${v.rows.length} foods on both counts` : `, the most of ${v.rows.length} foods. ${topProtein.name} gives the most protein, ${about(topProtein)}${grams(topProtein.protein)}`;
+  return `A dollar of ${first.name.toLowerCase()} buys ${about(first)}${calories(first.kcal)} calories${both}.${beef ? ` A dollar of ground beef buys ${calories(beef.kcal)} calories and ${grams(beef.protein)}` : ''}, and a dollar of ${last.name.toLowerCase()} ${about(last)}${calories(last.kcal)} calories.`;
+}
+function FoodValueInsight({ page }) {
+  const v = page.value;
+  return <>
+    <div className="title-block"><h1 className="dk-h1">{page.title}</h1><p className="lede">{valueLede(v)}</p></div>
+    <ChartCard
+      id="value-scatter-title"
+      title="Calories and grams of protein that one dollar buys"
+      description={`US average prices, ${monthYear(v.month)}. Foods to the right give more calories per dollar, foods higher up more protein. Each step on both scales is about three times the last.`}
+      tabs={[
+        { label: 'Chart', content: <ValueScatter rows={v.rows} label={`Calories per dollar against grams of protein per dollar for ${v.rows.length} foods; the Tabular data tab lists every value`} /> },
+        { label: 'Tabular data', short: 'Tabular', content: <DataTable rows={v.rows} rowKey={(r) => r.name} columns={[
+          { key: 'name', header: 'Food', render: (r) => r.name },
+          { key: 'kcal', header: 'Calories per $1', align: 'right', render: (r) => calories(r.kcal) },
+          { key: 'protein', header: 'Protein per $1', align: 'right', render: (r) => grams(r.protein) },
+          { key: 'per100g', header: 'Price per 100 g, as eaten', align: 'right', hideBelow: 'sm', render: (r) => proteinPrice(r.per100g) },
+          { key: 'group', header: 'Group', hideBelow: 'sm', render: (r) => valueGroup(r).name },
+          { key: 'estimate', header: 'Price', hideBelow: 'sm', render: (r) => (r.estimate ? 'Estimate' : 'BLS') },
+        ]} /> },
+        { label: 'Download', content: <><p className="download-intro">Every food's calories and protein per dollar, its price and nutrition per 100 grams, and where its price comes from, as a gzipped CSV.</p><a className="dk-btn" href={fileUrl(page.common, download(VALUE_SLUG))} download>Download CSV (gzip)</a></> },
+      ]}
+    />
+    <ChartCard
+      id="value-day-title"
+      title={`Cost of ${calories(DAY)} calories, by food`}
+      description={`US average prices, ${monthYear(v.month)}, cheapest first. ${calories(DAY)} calories is the daily reference on US food labels. Outlined bars are estimated prices.`}
+      tabs={[{ label: 'Chart', content: <ShowMore total={v.rows.length} initial={20} noun="foods">{(n) => <DayRanking rows={v.rows.slice(0, n)} max={v.rows.slice(0, n).at(-1).day} />}</ShowMore> }]}
+    />
+    <section className="insight-notes">
+      <SectionHeading>About the data</SectionHeading>
+      <ul>
+        <li>Sources: BLS {external('https://www.bls.gov/cpi/factsheets/average-prices.htm', 'average prices')}, USDA {external('https://www.ers.usda.gov/data-products/purchase-to-plate', 'Purchase to Plate')} store prices for 2017 and 2018, USDA {external('https://www.ers.usda.gov/data-products/fruit-and-vegetable-prices', 'fruit and vegetable prices')}, and USDA {external('https://fdc.nal.usda.gov/', 'FoodData Central')} for calories and protein.</li>
+        <li>Calories and protein come from USDA's entry for the closest matching food, not from the label of one product.</li>
+        <li>Foods are measured as eaten, so peel, bone and the fat that cooks out of meat are not counted.</li>
+        <li>Filled dots use the current BLS national average price. Hollow dots are USDA store prices moved to today with the price index for that type of food, which tend to run high and so understate what a dollar buys.</li>
+        <li>These are average prices, so sales, store brands and bulk packs can cost much less.</li>
+        <li>Cheap calories are not a diet: the chart leaves out vitamins, fibre and protein quality. The {external(`${BASE}/insights/${PROTEIN_SLUG}`, 'protein insight')} covers protein in more depth.</li>
       </ul>
     </section>
   </>;

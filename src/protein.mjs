@@ -17,11 +17,14 @@ const monthsBetween = (a, b) => (Number(b.slice(0, 4)) - Number(a.slice(0, 4))) 
 const round = (v, d) => Number(v.toFixed(d));
 const median = (list) => { const s = [...list].sort((a, b) => a - b), m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
 
-export function buildProtein({ foods, prices, indexes }) {
+// What 100 g of each food costs today, as eaten: from the BLS price of the food as sold, which prices the protein it
+// holds, or from a USDA price moved to today. A food without `proteinSold` is eaten as sold, apart from the peel or core
+// that `yield` leaves out. `carried` moves any 2017-2018 USDA price with the price index given. Shared with foodValue.mjs.
+export function foodPricer({ foods, prices, indexes }) {
   const ids = (key) => foods.map((f) => f.price[key]).filter(Boolean);
   const ap = parseBls(prices, ids('bls')), cpi = parseBls(indexes, [...ids('cpi'), ...ids('check')]);
   const month = [...ap.values(), ...cpi.values()].flatMap((s) => [...s.keys()]).sort().at(-1);
-  if (!month) throw new Error('BLS has no prices for the protein foods');
+  if (!month) throw new Error('BLS has no prices for these foods');
   // The latest value, unless BLS stopped publishing the series.
   const latest = (series) => { const m = [...series.keys()].sort().at(-1); return m && monthsBetween(m, month) < MAX_AGE_MONTHS ? series.get(m) : null; };
   const change = (id, years) => {
@@ -29,20 +32,29 @@ export function buildProtein({ foods, prices, indexes }) {
     const base = [...series].filter(([m]) => years.includes(m.slice(0, 4))).map(([, v]) => v);
     return now && base.length ? now / (base.reduce((a, b) => a + b, 0) / base.length) : null;
   };
-  const plate = (f, id, per100g) => { const k = change(id, ['2017', '2018']); return k && (per100g * k * PORTION) / f.protein; };
-  const costOf = (f) => {
+  const carried = (id, per100g) => { const k = change(id, ['2017', '2018']); return k && per100g * k; };
+  // Grams as eaten that a price as sold buys, by the protein that survives cooking or by the edible share.
+  const eaten = (f, grams) => (f.price.proteinSold ? (grams * f.price.proteinSold) / f.protein : grams * (f.price.yield ?? 1));
+  const per100g = (f) => {
     const p = f.price;
-    if (p.bls) { const now = latest(ap.get(p.bls)); return now && (now * PORTION) / (p.grams * p.proteinSold / 100); }
-    if (p.perLb) { const k = change(p.cpi, [String(p.year)]); return k && (p.perLb * k * PORTION) / (LB * p.proteinSold / 100); }
-    return plate(f, p.cpi, p.per100g);
+    if (p.bls) { const now = latest(ap.get(p.bls)); return now && (now * 100) / eaten(f, p.grams); }
+    if (p.perLb) { const k = change(p.cpi, [String(p.year)]); return k && (p.perLb * k * 100) / eaten(f, LB); }
+    return carried(p.cpi, p.per100g);
   };
+  return { month, per100g, carried };
+}
+
+export function buildProtein({ foods, prices, indexes }) {
+  const { month, per100g, carried } = foodPricer({ foods, prices, indexes });
+  const portion = (f, price) => price && (price * PORTION) / f.protein;
+  const costOf = (f) => portion(f, per100g(f));
   const rows = [], missing = [], checks = [];
   for (const f of foods) {
     const cost = costOf(f);
     if (!cost) { missing.push(f.name); continue; }
     rows.push({ name: f.name, group: f.group, per100g: f.protein, per100kcal: round((f.protein / f.kcal) * 100, 1), kcal: f.kcal, cost: round(cost, 2), estimate: !f.price.bls });
     // How far USDA's price moved to today lands from the BLS price, for the foods that have both.
-    const estimate = f.price.bls && f.plate2018 && plate(f, f.price.check, f.plate2018);
+    const estimate = f.price.bls && f.plate2018 && portion(f, carried(f.price.check, f.plate2018));
     if (estimate) checks.push({ name: f.name, gap: Math.round((estimate / cost - 1) * 100) });
   }
   if (rows.length < foods.length / 2) throw new Error(`BLS prices ${rows.length} of ${foods.length} foods`);

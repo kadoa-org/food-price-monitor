@@ -16,6 +16,7 @@ import { HEADLINES, headlineOf, isIndexable, pickHeadline, pickStore } from '../
 import { existsSync } from 'node:fs';
 import { MENU_SLUG, MENU_TITLE, buildMenu, menuCsv } from '../src/menuCalories.mjs';
 import { PROTEIN_FILES, PROTEIN_SLUG, PROTEIN_TITLE, buildProtein, proteinCsv } from '../src/protein.mjs';
+import { VALUE_SLUG, VALUE_TITLE, buildFoodValue, foodValueCsv } from '../src/foodValue.mjs';
 import { SHRINK_SLUG, buildShrinkflation, shrinkflationCsv, shrinkflationTitle } from '../src/shrinkflation.mjs';
 import { FARM_BUREAU_BLS_FILES, THANKSGIVING_SLUG, THANKSGIVING_SOURCES, buildThanksgiving, compareFarmBureau, thanksgivingBanner, thanksgivingCsv, thanksgivingPageTitle, turkeyNow } from '../src/thanksgiving.mjs';
 
@@ -179,6 +180,16 @@ try {
   console.error(JSON.stringify({ step: 'protein', status: 'ok', month: protein.month, foods: protein.rows.length, missing: protein.missing, medianGap: protein.check.median }));
 } catch (error) {
   console.error(JSON.stringify({ step: 'protein', status: 'unavailable', error: error.message }));
+}
+// Calories and protein per dollar: the protein foods and the everyday ones in src/valueFoods.json, whose entry wins.
+let value = null;
+try {
+  const [{ foods }, { foods: everyday }, prices, indexes] = await Promise.all([...['src/proteinFoods.json', 'src/valueFoods.json'].map((f) => readFile(join(root, f), 'utf8').then(JSON.parse)), blsText(PROTEIN_FILES.prices), blsText(PROTEIN_FILES.indexes)]);
+  value = buildFoodValue({ foods: [...foods, ...everyday], prices, indexes });
+  await writeFile(join(data, 'downloads', `${VALUE_SLUG}.csv.gz`), gzipSync(foodValueCsv(value)));
+  console.error(JSON.stringify({ step: 'food-value', status: 'ok', month: value.month, foods: value.rows.length, missing: value.missing }));
+} catch (error) {
+  console.error(JSON.stringify({ step: 'food-value', status: 'unavailable', error: error.message }));
 }
 // Shrinkflation: the dataset pipeline's BLS comparison (shrinkflation/data.py writes exports/shrinkflation.json) and GAO's fixed figures. A missing or
 // unreadable file drops the insight for the run rather than failing the build.
@@ -430,6 +441,7 @@ try {
 // files it.
 const sentenceList = (items) => items.join(', ').replace(/, ([^,]*)$/, ' and $1');
 const INSIGHTS = [
+  { slug: VALUE_SLUG, published: '2026-12-22', format: 'chart', title: VALUE_TITLE, summary: value ? `The calories and grams of protein a dollar buys in ${value.rows.length} foods at current US prices, from ${value.rows[0].name.toLowerCase()} to ${value.rows.at(-1).name.toLowerCase()}.` : 'The calories and grams of protein a dollar buys in common foods at current US prices.', data: { value } },
   { slug: MENU_SLUG, published: '2026-12-22', format: 'chart', title: MENU_TITLE, summary: `Calories in ${menu.items.toLocaleString('en-US')} menu items at ${menu.menus.length} US fast food chains, and how ${menu.pairs.length} dishes changed since 2017.`, data: { menu } },
   { slug: PROTEIN_SLUG, published: '2026-12-21', format: 'chart', title: PROTEIN_TITLE, summary: protein ? `Protein content of ${protein.rows.length} foods against what 30 grams of that protein cost, from ${protein.rows[0].name.toLowerCase()} to ${protein.rows.at(-1).name.toLowerCase()}, at current US prices.` : 'Protein content of common foods against what 30 grams of that protein cost.', data: { protein } },
   { slug: SHRINK_SLUG, published: '2026-11-21', format: 'research', title: shrink ? shrinkflationTitle(shrink) : 'Shrinkflation in US grocery prices', summary: shrink ? `How much smaller packs added to US grocery prices since 2019, by aisle, from BLS and GAO data: about ${Math.round(shrink.food.share)}% overall, ${Math.round(shrink.ranked[0].share)}% for toilet paper and paper towels.` : 'How much smaller packs added to US grocery prices since 2019.', data: { shrink } },
