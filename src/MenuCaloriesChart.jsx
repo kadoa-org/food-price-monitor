@@ -12,7 +12,7 @@ const kcal = (v) => v.toLocaleString('en-US');
 const DAY = 2000; // calories a day, the reference on US menus
 
 const VIEWS = {
-  wide: { width: 876, left: 112, size: 16, step: 10, max: 1450, head: 28, reach: 28, ticks: [0, 200, 400, 600, 800, 1000, 1200, 1400] },
+  wide: { width: 876, left: 126, size: 16, step: 10, max: 1450, head: 28, reach: 28, ticks: [0, 200, 400, 600, 800, 1000, 1200, 1400] },
   narrow: { width: 300, left: 0, size: 14, step: 40, max: 1440, head: 40, reach: 24, ticks: [0, 500, 1000] },
 };
 const TOP = 26;

@@ -573,7 +573,8 @@ function MenuInsight({ page }) {
         <li>Combos, kids' meals, family sizes, orders of 15 or more pieces, sauces and toppings are left out.</li>
         <li>Drinks are shown in medium only, without beer and wine, and those with under 5 calories are left out. Shakes and frozen treats count as desserts.</li>
         {subway && <li>Subway's guide lists no drinks. Its footlongs are counted as two 6-inch servings, as the guide says to, which raises its median. KFC sells single pieces of chicken as mains, which lowers its own.</li>}
-        <li>The comparison with 2017 leaves out items where cheese, dressing or syrup seems to be counted in only one of the two years: all of Subway, salads at Chick-fil-A and Wendy's, pancakes, French toast sticks and McDonald's Big Breakfast.</li>
+        {m.menus.some((c) => c.name === 'Jack in the Box') && <li>Six Jack in the Box breakfast dishes, such as the Supreme Croissant, are left out because its nutrition guide and its product pages give very different calories.</li>}
+        <li>The comparison with 2017 leaves out items where cheese, dressing or syrup seems to be counted in only one of the two years: all of Subway, salads at Chick-fil-A and Wendy's, pancakes, French toast sticks and McDonald's Big Breakfast. Jack's Spicy Chicken and the Homestyle Ranch Chicken Club at Jack in the Box are out too, because the chain's own figures for them do not agree.</li>
         <li>A change can come from a new recipe, a new portion size or a new lab analysis. The chains do not say which.</li>
       </ul>
     </section>

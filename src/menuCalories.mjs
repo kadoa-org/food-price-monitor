@@ -38,6 +38,7 @@ export const MENU_TITLE = 'Calories in fast food menu items by chain';
 // mains. A dish that leaves the menu loses its label and nothing else.
 export const MENU_LABELS = {
   "Carl's Jr.|Famous Star with Cheese - Single": ['Famous Star', 't'], "Carl's Jr.|El Diablo - Triple": ['Triple El Diablo', 't'],
+  'Jack in the Box|Jumbo Jack': ['Jumbo Jack', 't'], 'Jack in the Box|Bacon Double Smashed Jack': ['Bacon Double Smashed Jack', 't'], 'Jack in the Box|Large Oreo Shake - 24 oz': ['Large Oreo Shake', 'r'],
   'Burger King|Whopper': ['Whopper', 't'], 'Burger King|Triple Whopper with Bacon & Cheese': ['Triple Whopper with Bacon & Cheese', 't'],
   "McDonald's|Big Mac": ['Big Mac', 't'], "McDonald's|Big Breakfast with Hotcakes": ['Big Breakfast with Hotcakes', 't'],
   'Subway|6" Tuna': ['6-inch Tuna', 't'], 'Subway|Footlong Meatball Pepperoni': ['Footlong Meatball Pepperoni', 't'],
