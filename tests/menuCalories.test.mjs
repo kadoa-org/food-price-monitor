@@ -50,6 +50,11 @@ test('the committed menus fit the charts, and every named dish is still on the m
   const pairs = new Set(m.pairs.map((p) => `${p.chain}|${p.item}`));
   expect(menus.size).toBe(m.items);
   expect(Object.keys(MENU_LABELS).filter((k) => !menus.has(k))).toEqual([]);
+  // Every chain names its main with the most calories; the phone chart shows that label alone.
+  for (const c of m.menus) {
+    const most = c.items.filter((i) => i.kind === 'main').reduce((a, b) => (b.kcal > a.kcal ? b : a));
+    expect(MENU_LABELS).toHaveProperty([`${c.name}|${most.name}`]);
+  }
   expect([...pairs].filter((k) => !menus.has(k))).toEqual([]);
   for (const c of m.menus) for (const i of c.items) expect(i.kcal >= 5 && i.kcal < 1440).toBe(true);
   expect(menuCsv(m).trim().split('\n')).toHaveLength(m.items + 1);

@@ -8,9 +8,10 @@ const median = (list) => { const s = [...list].sort((a, b) => a - b), m = s.leng
 const sum = (list) => list.reduce((a, b) => a + b, 0);
 const count = (list, test) => list.filter(test).length;
 
-// The kinds of item, as the page names them. The chart colours mains only: they decide which chain is the heavier one.
+// The kinds of item, as the page names them. The chart colours mains only: they decide which chain is the heavier one. The few
+// items it names have a larger, orange square; their labels stay in the text colours, so orange only ever marks an item.
 export const KINDS = { main: 'Main', salad: 'Salad', side: 'Side', dessert: 'Dessert', drink: 'Drink' };
-export const MAIN = '#0072B2', REST = '#b9bfc3';
+export const MAIN = '#0072B2', REST = '#b9bfc3', NAMED = '#D55E00';
 
 export function buildMenu({ chains, pairs }) {
   const menus = chains
@@ -33,20 +34,21 @@ export function buildMenu({ chains, pairs }) {
 
 export const MENU_TITLE = 'Calories in fast food menu items by chain';
 
-// Items named on the menu chart, by chain and item: the text, and the side of the square it sits on (right, left, top, or `s`
-// for above and starting at the square). Each chain's best known main and its largest one, and the largest items that are not
-// mains. A dish that leaves the menu loses its label and nothing else.
+// Items named on the menu chart, by chain and item: the text, and where it goes: `t` above the square, `e` above it
+// and running to the left, `c` centred above it, `r` to its right. Each chain's best known main, its main with the most calories and its other item with
+// the most calories; at Subway three salads tie for that last place, so none is named. A dish that leaves the menu loses its
+// label and nothing else.
 export const MENU_LABELS = {
-  "Carl's Jr.|Famous Star with Cheese - Single": ['Famous Star', 't'], "Carl's Jr.|El Diablo - Triple": ['Triple El Diablo', 't'],
-  'Jack in the Box|Jumbo Jack': ['Jumbo Jack', 't'], 'Jack in the Box|Bacon Double Smashed Jack': ['Bacon Double Smashed Jack', 't'], 'Jack in the Box|Large Oreo Shake - 24 oz': ['Large Oreo Shake', 'r'],
-  'Burger King|Whopper': ['Whopper', 't'], 'Burger King|Triple Whopper with Bacon & Cheese': ['Triple Whopper with Bacon & Cheese', 't'],
-  "McDonald's|Big Mac": ['Big Mac', 't'], "McDonald's|Big Breakfast with Hotcakes": ['Big Breakfast with Hotcakes', 't'],
+  "Carl's Jr.|Famous Star with Cheese - Single": ['Famous Star', 't'], "Carl's Jr.|El Diablo - Triple": ['Triple El Diablo', 't'], "Carl's Jr.|Cookies & Cream Shake Made with OREO Cookie Pieces": ['Cookies & Cream Shake', 'r'],
+  'Jack in the Box|Jumbo Jack': ['Jumbo Jack', 't'], 'Jack in the Box|Bacon Double Smashed Jack': ['Bacon Double Smashed Jack', 'c'], 'Jack in the Box|Large Oreo Shake - 24 oz': ['Large Oreo Shake', 'r'],
+  'Burger King|Whopper': ['Whopper', 'e'], 'Burger King|Triple Whopper with Bacon & Cheese': ['Triple Whopper with Bacon & Cheese', 't'], 'Burger King|Large Hash Browns': ['Large Hash Browns', 'r'],
+  "McDonald's|Big Mac": ['Big Mac', 't'], "McDonald's|Big Breakfast with Hotcakes": ['Big Breakfast with Hotcakes', 't'], "McDonald's|Strawberry Shake (Large)": ['Large Strawberry Shake', 'r'],
   'Subway|6" Tuna': ['6-inch Tuna', 't'], 'Subway|Footlong Meatball Pepperoni': ['Footlong Meatball Pepperoni', 't'],
   "Arby's|Classic Roast Beef": ['Classic Roast Beef', 't'], "Arby's|Spicy Angus Cheesesteak Half Pound": ['Angus Cheesesteak', 't'], "Arby's|Jamocha Shake – Large": ['Large Jamocha Shake', 'r'],
-  "Wendy's|Baconator": ['Baconator', 't'], "Wendy's|Big Bacon Classic Triple": ['Big Bacon Classic Triple', 't'], "Wendy's|Large Cookie Dough Frosty Fusion, Vanilla": ['Large Cookie Dough Frosty Fusion', 'r'],
+  "Wendy's|Baconator": ['Baconator', 'e'], "Wendy's|Big Bacon Classic Triple": ['Big Bacon Classic Triple', 'c'], "Wendy's|Large Cookie Dough Frosty Fusion, Vanilla": ['Cookie Dough Frosty Fusion', 'r'],
   'Taco Bell|Crunchy Taco': ['Crunchy Taco', 't'], 'Taco Bell|Breakfast Crunchwrap - Sausage Patty': ['Breakfast Crunchwrap', 't'], 'Taco Bell|Strawberry Matcha Chiller (20 oz)': ['Strawberry Matcha Chiller', 'r'],
-  'KFC|Original Recipe Chicken Drumstick': ['Original Recipe Drumstick', 's'], 'KFC|KFC Famous Bowl': ['Famous Bowl', 't'],
-  'Chick-fil-A|Chick-fil-A Chicken Sandwich': ['Chicken Sandwich', 't'], 'Chick-fil-A|Spicy Southwest Salad w/ Chick-fil-A Chick-n-Strips': ['Southwest Salad with Chick-n-Strips', 'r'],
+  'KFC|Original Recipe Chicken Drumstick': ['Original Recipe Drumstick', 't'], 'KFC|Chicken Pot Pie': ['Chicken Pot Pie', 't'], 'KFC|Hot Ranch Loaded Wedges': ['Hot Ranch Loaded Wedges', 'r'],
+  'Chick-fil-A|Chick-fil-A Chicken Sandwich': ['Chicken Sandwich', 't'], 'Chick-fil-A|Hash Brown Scramble Burrito w/ Spicy Chicken': ['Hash Brown Scramble Burrito', 't'], 'Chick-fil-A|Spicy Southwest Salad w/ Chick-fil-A Chick-n-Strips': ['Southwest Salad with Chick-n-Strips', 'r'],
 };
 
 export const shortName = (i) => MENU_LABELS[`${i.chain}|${i.name}`]?.[0] ?? i.name;
@@ -105,15 +107,17 @@ export function dishChanges(m, chain = null) {
   return { rows, up: count(rows, (p) => p.change > 0), down: count(rows, (p) => p.change < 0), same: count(rows, (p) => p.change === 0) };
 }
 
-// Where a dish's label goes. A label above a square clears the taller stacks beside it, and near the right edge it ends at
-// the edge instead of running past it. `squares` are the row's squares, in the same coordinates as x and y.
-export function labelSpot(text, side, { x, y, z, right, size, squares }) {
-  if (side === 'r') return { x: x + z + 5, y: y + z / 2 + 5, textAnchor: 'start' };
-  if (side === 'l') return { x: x - 5, y: y + z / 2 + 5, textAnchor: 'end' };
-  const w = text.length * size * 0.54, x0 = side === 's' ? x : Math.min(x + z / 2 - w / 2, right - w);
-  const clear = Math.min(y, ...squares.filter((s) => s.x < x0 + w && s.x + z > x0).map((s) => s.y));
-  if (side === 's') return { x, y: clear - 5, textAnchor: 'start' };
-  return x + z / 2 + w / 2 > right ? { x: right, y: clear - 5, textAnchor: 'end' } : { x: x + z / 2, y: clear - 5, textAnchor: 'middle' };
+// A named item as it is drawn: a larger square, a label (its name, then its calories) and a line joining the two where the
+// label sits higher up. A label above starts at the square's left edge, or ends at its right edge where it would run off the
+// chart, and clears the taller stacks next to it. `squares` are the row's squares, in the same coordinates as x and y.
+export function callout(text, side, { x, y, z, right, size, squares, kcal, grow = 1.5 }) {
+  const left = x - grow, top = y - grow, big = z + 2 * grow, square = { x: left, y: top, width: big, height: big };
+  if (side === 'r') return { square, spot: { x: left + big + 5, y: y + z / 2 + size * 0.34, textAnchor: 'start' }, line: null };
+  const w = (text.length * 0.52 + String(kcal).length * 0.62 + 0.6) * size;
+  const centre = side === 'c', start = side === 't' && left + w <= right, end = Math.max(left + big, Math.min(w, right));
+  const x0 = centre ? x + z / 2 - w / 2 : start ? left : end - w;
+  const clear = Math.min(top, ...squares.filter((s) => s.x < x0 + w && s.x + z > x0).map((s) => s.y)), foot = clear - 5;
+  return { square, spot: { x: centre ? x + z / 2 : start ? left : end, y: foot, textAnchor: centre ? 'middle' : start ? 'start' : 'end' }, line: top - foot > 13 ? { x: x + z / 2, y1: foot + 4, y2: top } : null };
 }
 
 const quote = (v) => (/[",\n]/.test(String(v)) ? `"${String(v).replaceAll('"', '""')}"` : v ?? '');

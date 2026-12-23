@@ -582,15 +582,21 @@ function FoodValueInsight({ page }) {
 }
 // ── Fast food calories: every item on the chains' menus today, and the dishes sold in both 2017 and now.
 const kcalText = (v) => Math.round(v).toLocaleString('en-US');
+// The lede opens on a dish everyone knows; a menu without it opens on the figure alone.
+function menuLede(m) {
+  const bigMac = m.menus.find((c) => c.name === "McDonald's")?.items.find((i) => i.name === 'Big Mac'), times = bigMac ? Math.floor((m.top.kcal - 1) / bigMac.kcal) : 0;
+  const macs = times === 1 ? ', more than a Big Mac' : times > 1 ? `, more than ${['two', 'three', 'four'][times - 2] ?? times} Big Macs` : '';
+  return `The ${shortName(m.top)} at ${m.top.chain} has ${kcalText(m.top.kcal)} calories${macs}. It is one of ${m.over} items with ${kcalText(HALF_DAY)} or more, and all of them are mains. The ${shortName(m.topOther)} at ${m.topOther.chain} comes close, with ${kcalText(m.topOther.kcal)}. At ${m.hero.name}, ${m.hero.up} of the ${m.hero.items.length} dishes we could compare have more calories than they did in 2017.`;
+}
 function MenuInsight({ page }) {
   const m = page.menu, subway = m.menus.some((c) => c.name === 'Subway');
   const items = m.menus.flatMap((c) => c.items.map((i) => ({ ...i, chain: c.name }))).sort((a, b) => b.kcal - a.kcal);
   return <>
-    <div className="title-block"><h1 className="dk-h1">{page.title}</h1><p className="lede">The {shortName(m.top)} at {m.top.chain} has the most calories, {kcalText(m.top.kcal)}. All {m.over} items with {kcalText(HALF_DAY)} calories or more are mains. Outside the mains, the {shortName(m.topOther)} at {m.topOther.chain} comes closest, with {kcalText(m.topOther.kcal)}. At {m.hero.name}, {m.hero.up} of {m.hero.items.length} dishes have more calories than in 2017.</p></div>
+    <div className="title-block"><h1 className="dk-h1">{page.title}</h1><p className="lede">{menuLede(m)}</p></div>
     <ChartCard
       id="menu-today-title"
       title="Menu items by calories, at each chain"
-      description={`Each square is one of ${kcalText(m.items)} items for one person, December 2026. Chains are in order of their median main.`}
+      description={`Each square is a menu item, ${kcalText(m.items)} in all, December 2026. Chains are ranked by their median main.`}
       tabs={[
         { label: 'Chart', content: <ItemSquares menus={m.menus} pairs={m.pairs} label={`Calories in ${kcalText(m.items)} menu items at ${m.menus.length} chains; the Tabular data tab lists every item`} /> },
         { label: 'Tabular data', short: 'Tabular', content: <DataTable rows={items} rowKey={(r) => `${r.chain}|${r.name}`} columns={[
@@ -622,7 +628,7 @@ function MenuInsight({ page }) {
       <ul>
         <li>Sources: the US nutrition pages of {m.menus.map((c, i) => <React.Fragment key={c.name}>{i ? (i === m.menus.length - 1 ? ' and ' : ', ') : ''}{external(c.source, c.name)}</React.Fragment>)}, and {external('https://data.cityofnewyork.us/Health/MenuStat/qgc5-ecnb', 'MenuStat')} for January 2017.</li>
         <li>Combos, kids' meals, family sizes, orders of 15 or more pieces, sauces and toppings are left out.</li>
-        <li>Drinks are shown in medium only, without beer and wine, and those with under 5 calories are left out. Shakes and frozen treats count as desserts.</li>
+        <li>Drinks are shown in one size, usually medium, without beer and wine, and those with under 5 calories are left out. Shakes and frozen treats count as desserts and are shown in every size a chain lists.</li>
         {subway && <li>Subway's guide lists no drinks. Its footlongs are counted as two 6-inch servings, as the guide says to, which raises its median. KFC sells single pieces of chicken as mains, which lowers its own.</li>}
         {m.menus.some((c) => c.name === 'Jack in the Box') && <li>Six Jack in the Box breakfast dishes, such as the Supreme Croissant, are left out because its nutrition guide and its product pages give very different calories.</li>}
         <li>The comparison with 2017 leaves out items where cheese, dressing or syrup seems to be counted in only one of the two years: all of Subway, salads at Chick-fil-A and Wendy's, pancakes, French toast sticks and McDonald's Big Breakfast. Jack's Spicy Chicken and the Homestyle Ranch Chicken Club at Jack in the Box are out too, because the chain's own figures for them do not agree.</li>

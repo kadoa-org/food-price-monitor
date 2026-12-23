@@ -1,6 +1,6 @@
 import React, { memo, useEffect, useMemo, useRef, useState } from 'react';
 import { FilterSelect, ShowMore } from './Figures';
-import { KINDS, MAIN, MENU_LABELS, REST, dishChanges, labelSpot, nearestSquare, splitRows, stepSquare } from './menuCalories.mjs';
+import { KINDS, MAIN, MENU_LABELS, NAMED, REST, callout, dishChanges, nearestSquare, splitRows, stepSquare } from './menuCalories.mjs';
 
 // The fast food insight's charts, drawn without a chart library so the prerender writes them in.
 // - ItemSquares: one row per chain, one square per item. It is drawn twice, wide and narrow, and the stylesheet shows the
@@ -12,40 +12,47 @@ const kcal = (v) => v.toLocaleString('en-US');
 const DAY = 2000; // calories a day, the reference on US menus
 
 const VIEWS = {
-  wide: { width: 876, left: 126, size: 16, step: 10, max: 1450, head: 28, reach: 28, ticks: [0, 200, 400, 600, 800, 1000, 1200, 1400] },
-  narrow: { width: 300, left: 0, size: 14, step: 40, max: 1440, head: 40, reach: 24, ticks: [0, 500, 1000] },
+  wide: { width: 876, left: 126, step: 10, max: 1450, head: 28, reach: 28, ticks: [0, 200, 400, 600, 800, 1000, 1200, 1400] },
+  narrow: { width: 300, left: 0, step: 40, max: 1440, head: 58, reach: 24, ticks: [0, 500, 1000] },
 };
 const TOP = 26;
+const NAME = 16, LABEL = 14; // the chains' names, in bold, and all other text, in regular weight
 const key = (row, item) => `${row.name}|${item.name}`;
+// A phone has room for one label a chain: its main with the most calories.
+const isNamed = (view, row, item) => key(row, item) in MENU_LABELS && (view === 'wide' || (item.kind === 'main' && row.items.every((i) => i.kind !== 'main' || i.kcal <= item.kcal)));
 
 function layoutOf(menus, view) {
   const { width, left, step, max, head } = VIEWS[view];
-  const layout = splitRows(menus, { step, max, width: width - left, head, named: (item, row) => view === 'wide' && key(row, item) in MENU_LABELS });
+  const layout = splitRows(menus, { step, max, width: width - left, head, named: (item, row) => isNamed(view, row, item) });
   const rows = layout.rows.map(({ row, top, base, squares }) => ({ row, top: TOP + top, base: TOP + base, squares: squares.map((s) => ({ ...s, x: left + s.x, y: TOP + s.y })) }));
   return { rows, x: (v) => left + layout.x(v), size: layout.size, height: TOP + layout.height + 8 };
 }
 
 // Everything that stays still while the pointer moves, so a move redraws one square and not a thousand.
 const Still = memo(function Still({ layout, view }) {
-  const { width, left, size, ticks } = VIEWS[view], { rows, x, size: z, height } = layout, wide = view === 'wide';
+  const { width, left, ticks } = VIEWS[view], { rows, x, size: z, height } = layout, wide = view === 'wide';
   return <>
     {ticks.map((v) => <g key={v}>
       <line x1={x(v)} x2={x(v)} y1={TOP - 6} y2={height} stroke={v ? '#e5e6e7' : '#8a9196'} />
       <text x={x(v)} y="14" textAnchor={v ? 'middle' : 'start'} fill={MUTED}>{kcal(v)}{v === 0 && ' calories'}</text>
     </g>)}
     {rows.map(({ row, top, base, squares }) => {
-      const mid = x(row.median), named = wide ? squares.filter((s) => MENU_LABELS[key(row, s.item)]) : [], note = `median ${kcal(row.median)}`;
+      const mid = x(row.median), named = squares.filter((s) => isNamed(view, row, s.item)), note = `median ${kcal(row.median)}`;
       return <g key={row.name}>
-        <line x1={left} x2={width} y1={base} y2={base} stroke="#c9cdd0" />
         {wide
-          ? <><text x="0" y={base - 4} fontWeight="700" fill={INK}>{row.name}</text><text x="0" y={base + 15} fill={MUTED}>{note}</text></>
-          : <text x="0" y={top + 28} stroke="#fff" strokeWidth="4" paintOrder="stroke"><tspan fontWeight="700" fill={INK}>{row.name}</tspan><tspan dx="8" fill={MUTED}>{note}</tspan></text>}
-        {squares.map((s) => <rect key={s.item.name} x={s.x} y={s.y} width={z} height={z} fill={s.item.kind === 'main' ? MAIN : REST} stroke={named.includes(s) ? INK : 'none'} strokeWidth="1.5" />)}
-        <path d={`M${mid - 5} ${base + 4.5}h10l-5 -9z`} fill={INK} />
+          ? <><text x="0" y={base - 4} fontSize={NAME} fontWeight="700" fill={INK}>{row.name}</text><text x="0" y={base + 15} fill={MUTED}>{note}</text></>
+          : <text x="0" y={top + 28} stroke="#fff" strokeWidth="4" paintOrder="stroke"><tspan fontSize={NAME} fontWeight="700" fill={INK}>{row.name}</tspan><tspan dx="8" fill={MUTED}>{note}</tspan></text>}
+        {squares.map((s) => <rect key={s.item.name} x={s.x} y={s.y} width={z} height={z} fill={s.item.kind === 'main' ? MAIN : REST} />)}
         {named.map((s) => {
-          const [text, side] = MENU_LABELS[key(row, s.item)], spot = labelSpot(text, side, { x: s.x, y: s.y, z, right: width, size, squares });
-          return <text key={text} {...spot} fill={INK} stroke="#fff" strokeWidth="4" paintOrder="stroke">{text}</text>;
+          const [text, side] = MENU_LABELS[key(row, s.item)], { square, spot, line } = callout(text, wide ? side : 't', { x: s.x, y: s.y, z, right: width, size: LABEL, squares, kcal: s.item.kcal });
+          return <g key={text}>
+            {line && <line x1={line.x} x2={line.x} y1={line.y1} y2={line.y2} stroke={NAMED} />}
+            <rect {...square} fill={NAMED} stroke="#fff" strokeWidth="1" />
+            <text {...spot} fill={INK} stroke="#fff" strokeWidth="4" strokeLinejoin="round" paintOrder="stroke">{text}<tspan dx="5" fill={MUTED}>{kcal(s.item.kcal)}</tspan></text>
+          </g>;
         })}
+        <line x1={left} x2={width} y1={base} y2={base} stroke="#c9cdd0" />
+        <path d={`M${mid - 5} ${base + 4.5}h10l-5 -9z`} fill={INK} />
       </g>;
     })}
   </>;
@@ -64,7 +71,7 @@ function Card({ chain, item, then }) {
 }
 
 function Items({ menus, then, view, label }) {
-  const { width, size, reach } = VIEWS[view];
+  const { width, reach } = VIEWS[view];
   const layout = useMemo(() => layoutOf(menus, view), [menus, view]);
   const [at, setAt] = useState(null), box = useRef(null), svg = useRef(null);
   // A tap outside the chart, or Escape, puts the card away.
@@ -88,7 +95,7 @@ function Items({ menus, then, view, label }) {
   // The card sits above its square, or below it near the top, and leans inwards near an edge.
   const middle = s && (s.x + z / 2) / width, below = s && s.y < 150, lean = s && (middle < 0.25 ? 'start' : middle > 0.75 ? 'end' : 'middle');
   return <div ref={box} className={`menu-items menu-items--${view}`} role="group" aria-label={label} tabIndex={0} onKeyDown={keys} onBlur={() => setAt(null)}>
-    <svg ref={svg} viewBox={`0 0 ${width} ${layout.height}`} aria-hidden="true" fontSize={size}
+    <svg ref={svg} viewBox={`0 0 ${width} ${layout.height}`} aria-hidden="true" fontSize={LABEL}
       onPointerMove={(e) => { if (e.pointerType !== 'touch') point(e); }} onPointerLeave={(e) => { if (e.pointerType !== 'touch') setAt(null); }} onClick={point}>
       <rect width={width} height={layout.height} fill="transparent" />
       <Still layout={layout} view={view} />
@@ -104,7 +111,7 @@ function Items({ menus, then, view, label }) {
 export function ItemSquares({ menus, pairs, label }) {
   const then = useMemo(() => new Map(pairs.map((p) => [`${p.chain}|${p.item}`, p.then])), [pairs]);
   return <>
-    <ul className="menu-key"><li><i style={{ background: MAIN }} />Mains, above the line</li><li><i style={{ background: REST }} />Sides, salads, desserts and drinks, below</li><li><span aria-hidden="true">▲</span>Median main</li></ul>
+    <ul className="menu-key"><li><i style={{ background: MAIN }} />Mains, above the line</li><li><i style={{ background: REST }} />Sides, salads, desserts and drinks, below</li><li><i style={{ background: NAMED }} />Named on the chart</li><li><span aria-hidden="true">▲</span>Median main</li></ul>
     <p className="menu-hint"><span className="menu-hint__point">Point at a square to see the item, or use the arrow keys.</span><span className="menu-hint__tap">Tap a square to see the item.</span></p>
     <Items menus={menus} then={then} view="wide" label={label} />
     <Items menus={menus} then={then} view="narrow" label={label} />
