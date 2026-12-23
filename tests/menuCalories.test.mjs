@@ -1,6 +1,7 @@
 import { expect, test } from 'bun:test';
+import { existsSync } from 'node:fs';
 import menuFile from '../src/menuItems.json';
-import { HALF_DAY, MENU_LABELS, buildMenu, dishChanges, menuCsv, nearestSquare, splitRows, stepSquare } from '../src/menuCalories.mjs';
+import { HALF_DAY, MENU_LABELS, buildMenu, dishChanges, logoSize, menuCsv, nearestSquare, splitRows, stepSquare } from '../src/menuCalories.mjs';
 
 const chain = (name, ...kcal) => ({ name, source: 'https://example.com', date: '2026-12-22', items: kcal.map((k, i) => ({ name: `Dish ${i}`, kcal: k, kind: 'main' })) });
 const pair = (chainName, item, then, now) => ({ chain: chainName, item, then, now });
@@ -58,4 +59,11 @@ test('the committed menus fit the charts, and every named dish is still on the m
   expect([...pairs].filter((k) => !menus.has(k))).toEqual([]);
   for (const c of m.menus) for (const i of c.items) expect(i.kcal >= 5 && i.kcal < 1440).toBe(true);
   expect(menuCsv(m).trim().split('\n')).toHaveLength(m.items + 1);
+});
+test('every chain has a logo that fits its box', () => {
+  for (const c of menuFile.chains) {
+    const mark = logoSize(c.name, { w: 108, h: 50, area: 3200 });
+    expect(existsSync(new URL(`../public${mark.href.replace('/food-prices', '')}`, import.meta.url))).toBe(true);
+    expect(mark.width <= 108.01 && mark.height <= 50.01 && mark.width * mark.height <= 3201).toBe(true);
+  }
 });

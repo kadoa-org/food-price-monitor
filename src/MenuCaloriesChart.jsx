@@ -1,6 +1,6 @@
 import React, { memo, useEffect, useMemo, useRef, useState } from 'react';
 import { FilterSelect, ShowMore } from './Figures';
-import { KINDS, MAIN, MENU_LABELS, NAMED, REST, callout, dishChanges, nearestSquare, splitRows, stepSquare } from './menuCalories.mjs';
+import { KINDS, MAIN, MENU_LABELS, NAMED, REST, callout, dishChanges, logoSize, nearestSquare, splitRows, stepSquare } from './menuCalories.mjs';
 
 // The fast food insight's charts, drawn without a chart library so the prerender writes them in.
 // - ItemSquares: one row per chain, one square per item. It is drawn twice, wide and narrow, and the stylesheet shows the
@@ -12,11 +12,11 @@ const kcal = (v) => v.toLocaleString('en-US');
 const DAY = 2000; // calories a day, the reference on US menus
 
 const VIEWS = {
-  wide: { width: 876, left: 126, step: 10, max: 1450, head: 28, reach: 28, ticks: [0, 200, 400, 600, 800, 1000, 1200, 1400] },
-  narrow: { width: 300, left: 0, step: 40, max: 1440, head: 58, reach: 24, ticks: [0, 500, 1000] },
+  wide: { width: 876, left: 132, step: 10, max: 1450, head: 36, reach: 28, logo: { w: 108, h: 50, area: 3200 }, ticks: [0, 200, 400, 600, 800, 1000, 1200, 1400] },
+  narrow: { width: 300, left: 0, step: 40, max: 1440, head: 66, reach: 24, logo: { w: 84, h: 36, area: 1900 }, ticks: [0, 500, 1000] },
 };
 const TOP = 26;
-const NAME = 16, LABEL = 14; // the chains' names, in bold, and all other text, in regular weight
+const LABEL = 14; // all text on the chart, in regular weight; the chains are named by their logos
 const key = (row, item) => `${row.name}|${item.name}`;
 // A phone has room for one label a chain: its main with the most calories.
 const isNamed = (view, row, item) => key(row, item) in MENU_LABELS && (view === 'wide' || (item.kind === 'main' && row.items.every((i) => i.kind !== 'main' || i.kcal <= item.kcal)));
@@ -30,18 +30,19 @@ function layoutOf(menus, view) {
 
 // Everything that stays still while the pointer moves, so a move redraws one square and not a thousand.
 const Still = memo(function Still({ layout, view }) {
-  const { width, left, ticks } = VIEWS[view], { rows, x, size: z, height } = layout, wide = view === 'wide';
+  const { width, left, ticks, logo } = VIEWS[view], { rows, x, size: z, height } = layout, wide = view === 'wide';
   return <>
     {ticks.map((v) => <g key={v}>
       <line x1={x(v)} x2={x(v)} y1={TOP - 6} y2={height} stroke={v ? '#e5e6e7' : '#8a9196'} />
       <text x={x(v)} y="14" textAnchor={v ? 'middle' : 'start'} fill={MUTED}>{kcal(v)}{v === 0 && ' calories'}</text>
     </g>)}
     {rows.map(({ row, top, base, squares }) => {
-      const mid = x(row.median), named = squares.filter((s) => isNamed(view, row, s.item)), note = `median ${kcal(row.median)}`;
+      const mid = x(row.median), named = squares.filter((s) => isNamed(view, row, s.item)), note = `median ${kcal(row.median)}`, mark = logoSize(row.name, logo);
       return <g key={row.name}>
+        <image {...mark} x={wide ? (logo.w - mark.width) / 2 : 0} y={wide ? base - 8 - mark.height / 2 : top + 26 - mark.height / 2}><title>{row.name}</title></image>
         {wide
-          ? <><text x="0" y={base - 4} fontSize={NAME} fontWeight="700" fill={INK}>{row.name}</text><text x="0" y={base + 15} fill={MUTED}>{note}</text></>
-          : <text x="0" y={top + 28} stroke="#fff" strokeWidth="4" paintOrder="stroke"><tspan fontSize={NAME} fontWeight="700" fill={INK}>{row.name}</tspan><tspan dx="8" fill={MUTED}>{note}</tspan></text>}
+          ? <text x={logo.w / 2} y={base + 8 + mark.height / 2} textAnchor="middle" fill={MUTED}>{note}</text>
+          : <text x={mark.width + 10} y={top + 31} fill={MUTED} stroke="#fff" strokeWidth="4" paintOrder="stroke">{note}</text>}
         {squares.map((s) => <rect key={s.item.name} x={s.x} y={s.y} width={z} height={z} fill={s.item.kind === 'main' ? MAIN : REST} />)}
         {named.map((s) => {
           const [text, side] = MENU_LABELS[key(row, s.item)], { square, spot, line } = callout(text, wide ? side : 't', { x: s.x, y: s.y, z, right: width, size: LABEL, squares, kcal: s.item.kcal });

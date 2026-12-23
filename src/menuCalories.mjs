@@ -51,6 +51,26 @@ export const MENU_LABELS = {
   'Chick-fil-A|Chick-fil-A Chicken Sandwich': ['Chicken Sandwich', 't'], 'Chick-fil-A|Hash Brown Scramble Burrito w/ Spicy Chicken': ['Hash Brown Scramble Burrito', 't'], 'Chick-fil-A|Spicy Southwest Salad w/ Chick-fil-A Chick-n-Strips': ['Southwest Salad with Chick-n-Strips', 'r'],
 };
 
+// The chains' logos, by chain: the file in public/logos/fast-food and its size in pixels.
+export const MENU_LOGOS = {
+  Subway: ['subway', 480, 96],
+  "Carl's Jr.": ['carls_jr', 268, 85],
+  'Jack in the Box': ['jack_in_the_box', 188, 190],
+  "Arby's": ['arbys', 210, 180],
+  'Burger King': ['burger_king', 330, 360],
+  "McDonald's": ['mcdonalds', 412, 360],
+  "Wendy's": ['wendys', 446, 380],
+  'Taco Bell': ['taco_bell', 341, 378],
+  'Chick-fil-A': ['chick_fil_a', 270, 127],
+  KFC: ['kfc', 204, 190],
+};
+// A logo as it is drawn: every logo covers the same `area` unless it would outgrow the box, so a wide wordmark and a round
+// badge carry the same weight.
+export function logoSize(chain, { w, h, area }) {
+  const [file, width, height] = MENU_LOGOS[chain], k = Math.min(Math.sqrt(area / (width * height)), w / width, h / height);
+  return { href: `/food-prices/logos/fast-food/${file}.webp`, width: width * k, height: height * k };
+}
+
 export const shortName = (i) => MENU_LABELS[`${i.chain}|${i.name}`]?.[0] ?? i.name;
 
 // Every item on each menu: one row per chain, one square per item, in columns `step` calories wide. Mains stack up from the
