@@ -19,7 +19,7 @@ const median = (list) => { const s = [...list].sort((a, b) => a - b), m = s.leng
 
 // What 100 g of each food costs today, as eaten: from the BLS price of the food as sold, which prices the protein it
 // holds, or from a USDA price moved to today. A food without `proteinSold` is eaten as sold, apart from the peel or core
-// that `yield` leaves out. `carried` moves any 2017-2018 USDA price with the price index given. Shared with foodValue.mjs.
+// that `yield` leaves out. `carried` moves any 2017-2018 USDA price with the price index given.
 export function foodPricer({ foods, prices, indexes }) {
   const ids = (key) => foods.map((f) => f.price[key]).filter(Boolean);
   const ap = parseBls(prices, ids('bls')), cpi = parseBls(indexes, [...ids('cpi'), ...ids('check')]);

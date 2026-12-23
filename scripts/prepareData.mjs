@@ -181,13 +181,12 @@ try {
 } catch (error) {
   console.error(JSON.stringify({ step: 'protein', status: 'unavailable', error: error.message }));
 }
-// Calories and protein per dollar: the protein foods and the everyday ones in src/valueFoods.json, whose entry wins.
+// Calories and protein per dollar at Trader Joe's, from the committed run in src/traderJoes.json (scripts/traderJoes.mjs).
 let value = null;
 try {
-  const [{ foods }, { foods: everyday }, prices, indexes] = await Promise.all([...['src/proteinFoods.json', 'src/valueFoods.json'].map((f) => readFile(join(root, f), 'utf8').then(JSON.parse)), blsText(PROTEIN_FILES.prices), blsText(PROTEIN_FILES.indexes)]);
-  value = buildFoodValue({ foods: [...foods, ...everyday], prices, indexes });
+  value = buildFoodValue(JSON.parse(await readFile(join(root, 'src/traderJoes.json'), 'utf8')));
   await writeFile(join(data, 'downloads', `${VALUE_SLUG}.csv.gz`), gzipSync(foodValueCsv(value)));
-  console.error(JSON.stringify({ step: 'food-value', status: 'ok', month: value.month, foods: value.rows.length, missing: value.missing }));
+  console.error(JSON.stringify({ step: 'food-value', status: 'ok', month: value.month, foods: value.rows.length, products: value.products.length }));
 } catch (error) {
   console.error(JSON.stringify({ step: 'food-value', status: 'unavailable', error: error.message }));
 }
@@ -441,7 +440,7 @@ try {
 // files it.
 const sentenceList = (items) => items.join(', ').replace(/, ([^,]*)$/, ' and $1');
 const INSIGHTS = [
-  { slug: VALUE_SLUG, published: '2026-12-22', format: 'chart', title: VALUE_TITLE, summary: value ? `The calories and grams of protein a dollar buys in ${value.rows.length} foods at current US prices, from ${value.rows[0].name.toLowerCase()} to ${value.rows.at(-1).name.toLowerCase()}.` : 'The calories and grams of protein a dollar buys in common foods at current US prices.', data: { value } },
+  { slug: VALUE_SLUG, published: '2026-12-23', format: 'chart', title: VALUE_TITLE, summary: "The calories and grams of protein a dollar buys at Trader Joe's, from flour to spinach, at the prices on its website in December 2026.", data: { value } },
   { slug: MENU_SLUG, published: '2026-12-22', format: 'chart', title: MENU_TITLE, summary: `Calories in ${menu.items.toLocaleString('en-US')} menu items at ${menu.menus.length} US fast food chains, and how ${menu.pairs.length} dishes changed since 2017.`, data: { menu } },
   { slug: PROTEIN_SLUG, published: '2026-12-21', format: 'chart', title: PROTEIN_TITLE, summary: protein ? `Protein content of ${protein.rows.length} foods against what 30 grams of that protein cost, from ${protein.rows[0].name.toLowerCase()} to ${protein.rows.at(-1).name.toLowerCase()}, at current US prices.` : 'Protein content of common foods against what 30 grams of that protein cost.', data: { protein } },
   { slug: SHRINK_SLUG, published: '2026-11-21', format: 'research', title: shrink ? shrinkflationTitle(shrink) : 'Shrinkflation in US grocery prices', summary: shrink ? `How much smaller packs added to US grocery prices since 2019, by aisle, from BLS and GAO data: about ${Math.round(shrink.food.share)}% overall, ${Math.round(shrink.ranked[0].share)}% for toilet paper and paper towels.` : 'How much smaller packs added to US grocery prices since 2019.', data: { shrink } },

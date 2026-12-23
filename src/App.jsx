@@ -21,7 +21,7 @@ import SurveyCompare from './SurveyCompare';
 import { BLS_URL, GAO_URL, SHRINK_SLUG } from './shrinkflation.mjs';
 import { DENSITY, ProteinRanking, ProteinScatter, groupOf, proteinPrice } from './ProteinChart';
 import { PORTION, PROTEIN_SLUG } from './protein.mjs';
-import { DayRanking, ValueScatter, grams, valueGroup } from './FoodValueChart';
+import { DayRanking, ValueScatter, grams, priceTag } from './FoodValueChart';
 import { DAY, VALUE_SLUG } from './foodValue.mjs';
 import { DishChanges, ItemSquares, signed as signedCalories } from './MenuCaloriesChart';
 import { HALF_DAY, KINDS, MENU_SLUG, shortName } from './menuCalories.mjs';
@@ -532,13 +532,13 @@ function ProteinInsight({ page }) {
     </section>
   </>;
 }
-// ── Food value: the calories and grams of protein a dollar buys, for the protein insight's foods and everyday staples.
+// ── Food value: the calories and grams of protein a dollar buys at Trader Joe's.
 const calories = (v) => Math.round(v).toLocaleString('en-US');
 function valueLede(v) {
-  const [first] = v.rows, topProtein = v.rows.reduce((a, b) => (b.protein > a.protein ? b : a)), last = v.rows.at(-1), beef = v.rows.find((r) => r.name === 'Ground beef');
-  const about = (r) => (r.estimate ? 'about ' : '');
-  const both = topProtein === first ? ` and ${grams(first.protein)} of protein, the most of ${v.rows.length} foods on both counts` : `, the most of ${v.rows.length} foods. ${topProtein.name} gives the most protein, ${about(topProtein)}${grams(topProtein.protein)}`;
-  return `A dollar of ${first.name.toLowerCase()} buys ${about(first)}${calories(first.kcal)} calories${both}.${beef ? ` A dollar of ground beef buys ${calories(beef.kcal)} calories and ${grams(beef.protein)}` : ''}, and a dollar of ${last.name.toLowerCase()} ${about(last)}${calories(last.kcal)} calories.`;
+  const [first] = v.rows, last = v.rows.at(-1), beef = v.rows.find((r) => r.name === 'Ground beef');
+  const topProtein = v.rows.reduce((a, b) => (b.protein > a.protein ? b : a));
+  const both = topProtein === first ? ` and ${grams(first.protein)} of protein` : `. ${topProtein.name} gives the most protein, ${grams(topProtein.protein)}`;
+  return `At Trader Joe's, a dollar of ${first.name.toLowerCase()} buys about ${calories(first.kcal)} calories${both}.${beef ? ` A dollar of ground beef buys ${calories(beef.kcal)} calories and ${grams(beef.protein)} of protein` : ''}, and a dollar of ${last.name.toLowerCase()} ${calories(last.kcal)} calories.`;
 }
 function FoodValueInsight({ page }) {
   const v = page.value;
@@ -547,35 +547,35 @@ function FoodValueInsight({ page }) {
     <ChartCard
       id="value-scatter-title"
       title="Calories and grams of protein that one dollar buys"
-      description={`US average prices, ${monthYear(v.month)}. Foods to the right give more calories per dollar, foods higher up more protein. Each step on both scales is about three times the last.`}
+      description={`${v.rows.length} well-known foods at the prices on Trader Joe's website, ${monthYear(v.month)}. Both scales are logarithmic: each gridline is at least double the last.`}
       tabs={[
-        { label: 'Chart', content: <ValueScatter rows={v.rows} label={`Calories per dollar against grams of protein per dollar for ${v.rows.length} foods; the Tabular data tab lists every value`} /> },
-        { label: 'Tabular data', short: 'Tabular', content: <DataTable rows={v.rows} rowKey={(r) => r.name} columns={[
-          { key: 'name', header: 'Food', render: (r) => r.name },
+        { label: 'Chart', content: <ValueScatter rows={v.rows} label={`Calories per dollar against grams of protein per dollar for ${v.rows.length} foods; the Tabular data tab lists every product`} /> },
+        { label: 'Tabular data', short: 'Tabular', content: <><p className="download-intro">All {calories(v.products.length)} products we could work out, most calories per dollar first.</p><DataTable rows={v.products} rowKey={(r) => `${r.name}|${r.size}|${r.price}`} columns={[
+          { key: 'name', header: 'Product', render: (r) => r.name },
+          { key: 'price', header: 'Price', hideBelow: 'sm', render: (r) => priceTag(r) },
+          { key: 'aisle', header: 'Aisle', hideBelow: 'sm', render: (r) => r.aisle },
           { key: 'kcal', header: 'Calories per $1', align: 'right', render: (r) => calories(r.kcal) },
           { key: 'protein', header: 'Protein per $1', align: 'right', render: (r) => grams(r.protein) },
-          { key: 'per100g', header: 'Price per 100 g, as eaten', align: 'right', hideBelow: 'sm', render: (r) => proteinPrice(r.per100g) },
-          { key: 'group', header: 'Group', hideBelow: 'sm', render: (r) => valueGroup(r).name },
-          { key: 'estimate', header: 'Price', hideBelow: 'sm', render: (r) => (r.estimate ? 'Estimate' : 'BLS') },
-        ]} /> },
-        { label: 'Download', content: <><p className="download-intro">Every food's calories and protein per dollar, its price and nutrition per 100 grams, and where its price comes from, as a gzipped CSV.</p><a className="dk-btn" href={fileUrl(page.common, download(VALUE_SLUG))} download>Download CSV (gzip)</a></> },
+        ]} /></> },
+        { label: 'Download', content: <><p className="download-intro">Every product's price, package size, and calories and protein per dollar, as a gzipped CSV.</p><a className="dk-btn" href={fileUrl(page.common, download(VALUE_SLUG))} download>Download CSV (gzip)</a></> },
       ]}
     />
     <ChartCard
       id="value-day-title"
       title={`Cost of ${calories(DAY)} calories, by food`}
-      description={`US average prices, ${monthYear(v.month)}, cheapest first. ${calories(DAY)} calories is the daily reference on US food labels. Outlined bars are estimated prices.`}
+      description={`Trader Joe's website prices, ${monthYear(v.month)}, cheapest first. ${calories(DAY)} calories is the daily reference on US food labels.`}
       tabs={[{ label: 'Chart', content: <ShowMore total={v.rows.length} initial={20} noun="foods">{(n) => <DayRanking rows={v.rows.slice(0, n)} max={v.rows.slice(0, n).at(-1).day} />}</ShowMore> }]}
     />
     <section className="insight-notes">
       <SectionHeading>About the data</SectionHeading>
       <ul>
-        <li>Sources: BLS {external('https://www.bls.gov/cpi/factsheets/average-prices.htm', 'average prices')}, USDA {external('https://www.ers.usda.gov/data-products/purchase-to-plate', 'Purchase to Plate')} store prices for 2017 and 2018, USDA {external('https://www.ers.usda.gov/data-products/fruit-and-vegetable-prices', 'fruit and vegetable prices')}, and USDA {external('https://fdc.nal.usda.gov/', 'FoodData Central')} for calories and protein.</li>
-        <li>Calories and protein come from USDA's entry for the closest matching food, not from the label of one product.</li>
-        <li>Foods are measured as eaten, so peel, bone and the fat that cooks out of meat are not counted.</li>
-        <li>Filled dots use the current BLS national average price. Hollow dots are USDA store prices moved to today with the price index for that type of food, which tend to run high and so understate what a dollar buys.</li>
-        <li>These are average prices, so sales, store brands and bulk packs can cost much less.</li>
-        <li>Cheap calories are not a diet: the chart leaves out vitamins, fibre and protein quality. The {external(`${BASE}/insights/${PROTEIN_SLUG}`, 'protein insight')} covers protein in more depth.</li>
+        <li>Sources: prices, package sizes and Nutrition Facts from {external('https://www.traderjoes.com/home/products/category/food-8', "Trader Joe's website")}, collected with Kadoa in {monthYear(v.month)}, and USDA {external('https://fdc.nal.usda.gov/', 'FoodData Central')} for the {v.rows.filter((r) => r.usda).length} foods on the chart that the site lists without Nutrition Facts, such as flour, potatoes and bananas.</li>
+        <li>Prices are those shown for the store in {v.store}, and Trader Joe's prices can differ from state to state.</li>
+        <li>The chart shows the cheapest plain version of each food that the site lists, plus a few of the store's best known products, so the eggs are pasture raised and the chicken breast is organic.</li>
+        <li>Calories and protein are counted for the food as sold: rice, pasta and lentils dry, and meat raw, with the fat that would cook out.</li>
+        <li>{calories(v.products.length)} of the {calories(v.listed)} products on the site are in the table; the others have no Nutrition Facts, have no calories, are sold with the bone, or have a label that does not match the package size.</li>
+        <li>Labels round their figures, and protein listed as less than 1 gram counts as none.</li>
+        <li>Cheap calories are not a diet: the chart leaves out vitamins, fibre and protein quality. The {external(`${BASE}/insights/${PROTEIN_SLUG}`, 'protein insight')} compares protein at national average prices.</li>
       </ul>
     </section>
   </>;
