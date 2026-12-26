@@ -97,9 +97,11 @@ export function groceryHeadline(g) {
   return holds ? `Food prices rose ${food.toFixed(1)}% in ${MONTHS[Number(g.month.slice(5, 7)) - 1]} as beef and vegetables got pricier` : `US food prices in ${longMonth(g.month)}`;
 }
 
+const csvCell = (text) => /[",\r\n]/.test(text) ? `"${text.replaceAll('"', '""')}"` : text;
+
 // One row per category (the month's change) and per food (prices, and the change over the month, since the longer
 // comparison month and since the base month).
 export const groceriesCsv = (g) => [`item,series,unit,change_${g.prev}_to_${g.month}_pct,price_${g.month},price_${g.compare},change_since_${g.compare}_pct,base_month,base_price,change_since_base_pct`,
-  ...g.categories.map((c) => [c.name, c.id, 'index', c.change, '', '', '', '', '', ''].join(',')),
-  ...g.foods.map((f) => [f.name, f.id, f.unit, f.monthChange, f.price, f.comparePrice, f.change, f.baseMonth, f.basePrice, f.since].join(',')),
-  ...Object.values(g.indexes).map((i) => [i.name, i.id, 'index', '', '', '', i.change, '', '', ''].join(','))].join('\n') + '\n';
+  ...g.categories.map((c) => [csvCell(c.name), c.id, 'index', c.change, '', '', '', '', '', ''].join(',')),
+  ...g.foods.map((f) => [csvCell(f.name), f.id, csvCell(f.unit), f.monthChange, f.price, f.comparePrice, f.change, f.baseMonth, f.basePrice, f.since].join(',')),
+  ...Object.values(g.indexes).map((i) => [csvCell(i.name), i.id, 'index', '', '', '', i.change, '', '', ''].join(','))].join('\n') + '\n';
