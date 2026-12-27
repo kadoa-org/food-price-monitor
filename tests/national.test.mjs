@@ -70,3 +70,9 @@ test('a title never shows a wholesale price without its unit beside another pric
   expect(headlineTitle('Green onion', { store: null, ad: h({ kind: 'ad', unit: 'per bunch' }), trade: carton })).toBe('Green Onion Prices: $0.98/bunch in Grocery Ads');
   expect(headlineTitle('Raspberry', { store: null, ad: h({ kind: 'ad', unit: 'per 6 oz package' }), trade: null })).toContain('$0.98 per 6 oz');
 });
+test('a median without a price to compare gives way to a city that has one', () => {
+  const days = Array.from({ length: 35 }, (_, i) => new Date(Date.UTC(2026, 10, 18 + i)).toISOString().slice(0, 10)), rows = days.map((d) => row(d, 10));
+  const cities = ['Boston', 'Chicago', 'Atlanta'].map((m) => city(m, rows)), old = city('Boston', [row(yearAgo, 9), ...rows]);
+  expect(pickNational('kale', cities, cities[0], day, () => 'us')).not.toBeNull();
+  expect(pickNational('kale', [old, ...cities.slice(1)], old, day, () => 'us')).toBeNull();
+});

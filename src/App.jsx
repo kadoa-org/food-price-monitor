@@ -295,7 +295,7 @@ function Commodity({ page }) {
           </div>
           <div className="chart-legend" aria-hidden="true"><span className="chart-legend__item"><span className="chart-legend__swatch" />{isMedian ? 'Median price' : retail ? 'Average price' : 'Middle of the quoted range'}</span>{gap && <span className="chart-legend__item"><span className="chart-legend__swatch chart-legend__swatch--gap" />No quotes</span>}{inflation && <span className="chart-legend__item"><span className="chart-legend__swatch chart-legend__swatch--inflation" />With inflation</span>}</div>
           {pending ? <div className="chart-loading" role="status">Loading price history…<div className="skeleton-chart" aria-hidden="true" /></div> : history.error ? <div role="alert" className="chart-empty">Price history could not be loaded. <button className="text-button" onClick={() => setHistory({ id: '', rows: [], dimensions: {}, error: false })}>Retry</button></div> : <PriceChart rows={filtered} startDate={startDate ?? filtered[0]?.date} endDate={endDate} unit={unit} yTitle={`Price, ${unit}`} measure={measure} inflation={inflation} />}
-          {gap && <p className="chart-gap-note">{gap}</p>}
+          {gap && <p className="chart-gap-note">{isMedian ? gap.replace(/ USDA quotes a product only.*$/, ' Fewer than three cities quoted this product.') : gap}</p>}
         </> },
         { label: 'Tabular data', short: 'Tabular', content: <>
           <p className="dk-hint table-intro">{pending ? 'Loading' : `${number(filtered.length)} reports in this period, ${unit}.`}</p>

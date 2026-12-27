@@ -2,7 +2,7 @@
 // BLS store price where the food has one, then on a widely advertised grocery ad price, then on the median wholesale
 // price across cities, and only then on one named city.
 import { isStandard, kindOf, perUnit, priceStatus } from './headline.mjs';
-import { addDays, midpoint, pctChange, priced } from './model.mjs';
+import { addDays, midpoint, pctChange, priced, summarize } from './model.mjs';
 
 // The advertised item that matches each food's wholesale product, chosen by hand: the most advertised one is often
 // another variety, an organic one or a prepared one. A food without a fair match is left out.
@@ -81,14 +81,16 @@ export function reportingJumps(observations, asOf) {
 // product of the same kind with a median on most days of the past quarter. Either needs a median on ten days of the past
 // month and thirty in all, and a swap keeps the price per pound or piece, so a food does not gain and lose its national price from one day to the next.
 const steady = (s, asOf) => s && priceStatus(NATIONAL_SOURCE, s.lastDate, asOf) === 'current' && s.count >= 30 && s.observations.filter((r) => r.date > addDays(asOf, -30)).length >= 10 && reportingJumps(s.observations, asOf) <= 3;
+// A median that cannot say how the price moved over 4 weeks or a year is no better than a city's price that can.
+const keepsChanges = (s, benchmark) => { const us = summarize(s), city = summarize(benchmark); return (us.monthAgo || !city.monthAgo) && (us.yearAgo || !city.yearAgo); };
 export function pickNational(slug, groups, benchmark, asOf, id) {
   if (benchmark.retail || benchmark.stage === 'Store price') return null;
   const rule = SAME_PRODUCT[slug], own = nationalSeries(groups, benchmark, id(benchmark), rule);
-  if (steady(own, asOf)) return { series: own, benchmark, rule };
+  if (steady(own, asOf) && keepsChanges(own, benchmark)) return { series: own, benchmark, rule };
   const live = groups.filter((s) => s.stage === 'Wholesale' && / Terminal Market$/.test(s.market) && s.lastDate > addDays(asOf, -30) && isStandard(s) && kindOf(s) === kindOf(benchmark) && (!perUnit(benchmark) || perUnit(s)?.unit === perUnit(benchmark).unit));
   const products = [...Map.groupBy(live, (s) => JSON.stringify([s.product, s.package, s.sold ?? null])).values()].map((list) => ({ first: list[0], cities: new Set(list.map((s) => s.market)).size })).filter((p) => p.cities >= MIN_CITIES).sort((a, b) => b.cities - a.cities || b.first.count - a.first.count).slice(0, 6);
   const quarter = (s) => s.observations.filter((r) => r.date > addDays(asOf, -90)).length;
-  const best = products.map(({ first }) => ({ series: nationalSeries(groups, first, id(first)), benchmark: first })).filter((x) => steady(x.series, asOf)).sort((a, b) => quarter(b.series) - quarter(a.series) || b.series.count - a.series.count || a.series.id.localeCompare(b.series.id))[0];
+  const best = products.map(({ first }) => ({ series: nationalSeries(groups, first, id(first)), benchmark: first })).filter((x) => steady(x.series, asOf) && keepsChanges(x.series, benchmark)).sort((a, b) => quarter(b.series) - quarter(a.series) || b.series.count - a.series.count || a.series.id.localeCompare(b.series.id))[0];
   return best ?? null;
 }
 
