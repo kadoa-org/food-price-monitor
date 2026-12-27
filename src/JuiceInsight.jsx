@@ -17,11 +17,14 @@ const pct = (v) => `${Math.round(Math.abs(v))}%`;
 const seasonEnding = (y) => `${season(y - 1)} season`;
 const byEnd = (rows, key) => rows.map((r) => [r.year + 1, r[key]]);
 
+// First years of the seasons whose hurricanes USDA links to a smaller crop: 2004, Irma, Ian and Milton.
+const HURRICANES = [2004, 2017, 2022, 2024];
+
 function Third({ title, note, rows, field, unit, steps }) {
   return <div>
     <h3>{title}</h3>
     <p>{note}</p>
-    <YearLines className="chart--third" dots={false} steps={steps} value={whole} heading={seasonEnding} lines={[{ key: field, label: unit, colour: C.juice, points: byEnd(rows, field) }]} label={`${title}. ${note}`} />
+    <YearLines className="chart--third" dots={false} events={HURRICANES.map((y) => y + 1)} steps={steps} value={whole} heading={seasonEnding} lines={[{ key: field, label: unit, colour: C.juice, points: byEnd(rows, field) }]} label={`${title}. ${note}`} />
   </div>;
 }
 
@@ -33,6 +36,7 @@ export default function JuiceInsight({ page }) {
   const stateLines = [['tons', 'Florida', C.juice], ['california', 'California', C.other], ['others', 'Texas and Arizona', C.grey]].map(([key, label, colour]) => ({ key, label, colour, points: byState.map((r) => [r.year + 1, r[key] / 1000]) }));
   const stateTip = (v, end, key) => `${v.toFixed(2)} million tons (${shareOf(byState.find((r) => r.year + 1 === end), key)})`;
   const stateCell = (key) => (r) => `${tons(r[key], 2)} (${shareOf(r, key)})`;
+  const fall = (year) => { const boxes = (y) => j.harvest.find((r) => r.year === y).boxes; return pct((1 - boxes(year) / boxes(year - 1)) * 100); };
   const supplyLines = [{ key: 'imports', label: 'Imported', colour: C.other, points: byEnd(j.supply, 'imports') }, { key: 'made', label: 'Made in the US', colour: C.juice, points: byEnd(j.supply, 'made') }];
   const priceLines = [{ key: 'all', label: 'Orange juice', colour: C.juice, points: byEnd(j.retail, 'all') }, { key: 'groceries', label: 'At grocery inflation', colour: C.grey, dashed: true, points: byEnd(j.retail, 'atGroceries') }];
   const marketLines = [{ key: 'market', label: 'Juice, commodity market', colour: C.other, points: j.market.points }, { key: 'can', label: 'Frozen juice, stores', colour: C.juice, points: j.can.points }, { key: 'oranges', label: 'Navel oranges, stores', colour: C.grey, points: j.oranges.points }];
@@ -44,7 +48,7 @@ export default function JuiceInsight({ page }) {
     <ChartCard
       id="juice-harvest-title"
       title="Florida's orange harvest, acres and boxes per acre"
-      description={`By the year each season ends. Since ${season(f.before.year)}, acres are down ${pct(f.acres)} and boxes per acre ${pct(f.yield)}. The drop in the 1980s followed a series of freezes.`}
+      description={`By the year each season ends. Since ${season(f.before.year)}, acres are down ${pct(f.acres)} and boxes per acre ${pct(f.yield)}. Dashed lines mark the hurricanes of 2004, 2017, 2022 and 2024. The drop in the 1980s followed a series of freezes.`}
       tabs={[
         { label: 'Chart', content: <div className="juice-trio">
           <Third title="Harvest, million boxes" note={`${whole(f.before.boxes)} in ${season(f.before.year)}, ${whole(f.now.boxes)} in ${season(f.now.year)}`} rows={j.harvest} field="boxes" unit="Million boxes" steps={[50, 100]} />
@@ -60,6 +64,15 @@ export default function JuiceInsight({ page }) {
         { label: 'Download', content: <><p className="download-intro">Every figure on this page, by season or month, as a gzipped CSV.</p><a className="dk-btn" href={fileUrl(page.common, download(JUICE_SLUG))} download>Download CSV (gzip)</a></> },
       ]}
     />
+    <section className="juice-why">
+      <SectionHeading>Possible causes</SectionHeading>
+      <div className="juice-trio juice-causes">
+        <div><h3>A tree disease</h3><p>Citrus greening was found in Florida in 2005 and {external('https://www.aphis.usda.gov/plant-pests-diseases/citrus-diseases/citrus-greening-and-asian-citrus-psyllid', 'has no cure')}. Ten years later, {external('https://ask.ifas.ufl.edu/publication/FE983', 'growers estimated')} it had infected 80% of their trees and cut their yield by 41%.</p></div>
+        <div><h3>Hurricanes</h3><p>The harvest fell {fall(2004)} in the season of the {external('https://www.ers.usda.gov/data-products/charts-of-note/109051', '2004 storms')}, {fall(2017)} with {external('https://www.ers.usda.gov/data-products/charts-of-note/87332', 'Irma in 2017')}, {fall(2022)} with {external('https://www.nass.usda.gov/Statistics_by_State/Florida/Publications/Citrus/Citrus_Statistics/2022-23/FCS2023.pdf', 'Ian in 2022')} and {fall(2024)} with {external('https://www.ers.usda.gov/data-products/charts-of-note/112666', 'Milton in 2024')}.</p></div>
+        <div><h3>Growers giving up</h3><p>Orange groves shrank from {whole(f.before.acres)},000 to {whole(f.now.acres)},000 acres. Alico, one of the largest growers, {external('https://ir.alicoinc.com/press-releases/detail/1424/alico-inc-announces-strategic-transformation-of', 'announced its exit')} in 2025, blaming the disease and the storms.</p></div>
+      </div>
+      <p>These causes overlap, so the data cannot say how much each one matters.</p>
+    </section>
     <ChartCard
       id="juice-states-title"
       title="US orange production by state"
@@ -125,7 +138,6 @@ export default function JuiceInsight({ page }) {
         <li>Sources: USDA {external('https://www.ers.usda.gov/data-products/fruit-and-tree-nuts-data/fruit-and-tree-nuts-yearbook-tables', 'fruit yearbook')} for the harvest and juice supply, the Florida Department of Citrus {external('https://www.floridacitrus.org/grower/wp-content/uploads/sites/6/2026/10/Florida-Citrus-Outlook-2026-27-October-2026.pdf', 'outlook')} for prices per gallon (NielsenIQ), BLS average prices for {external('https://fred.stlouisfed.org/series/APU0000713111', 'frozen juice')} and {external('https://fred.stlouisfed.org/series/APU0000711311', 'navel oranges')}, the BLS {external('https://fred.stlouisfed.org/series/CUUR0000SAF11', 'grocery price index')}, and the IMF {external('https://fred.stlouisfed.org/series/PORANGUSDM', 'orange price')} for the commodity market.</li>
         <li>State shares are by weight, because a box of oranges weighs 90 pounds in Florida and 80 in California. Texas, and Arizona until 2008–09, make up the rest.</li>
         <li>A season runs from fall to the next summer, and {season(f.now.year)} figures are preliminary.</li>
-        <li>Fewer acres and smaller crops per acre have shared causes: a tree disease called citrus greening, found in Florida in 2005, hurricanes, and growers selling land. The data cannot split them.</li>
         <li>Most Florida oranges become juice, while fresh oranges in US stores come mainly from California, which helps explain why the two prices moved apart.</li>
         <li>Import share is imports divided by imports plus US production. Juice already in storage and exports are left out.</li>
         <li>Prices per gallon count frozen concentrate as the juice it makes once water is added, and include sales and store brands.</li>

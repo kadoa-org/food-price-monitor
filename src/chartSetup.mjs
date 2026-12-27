@@ -118,4 +118,15 @@ export const endLabels = {
   },
 };
 
+// Dashed vertical lines at the x values in `at`, behind the data, to mark events such as hurricane seasons.
+export const eventLines = {
+  id: 'eventLines',
+  beforeDatasetsDraw(chart, _, { at = [] }) {
+    const { ctx, chartArea, scales } = chart; ctx.save();
+    ctx.strokeStyle = AXIS_INK; ctx.lineWidth = 1; ctx.setLineDash([3, 3]);
+    for (const x of at) { const px = scales.x.getPixelForValue(x); ctx.beginPath(); ctx.moveTo(px, chartArea.top); ctx.lineTo(px, chartArea.bottom); ctx.stroke(); }
+    ctx.restore();
+  },
+};
+
 export { Chart };
