@@ -17,14 +17,11 @@ const pct = (v) => `${Math.round(Math.abs(v))}%`;
 const seasonEnding = (y) => `${season(y - 1)} season`;
 const byEnd = (rows, key) => rows.map((r) => [r.year + 1, r[key]]);
 
-// First years of the seasons whose hurricanes USDA links to a smaller crop: 2004, Irma, Ian and Milton.
-const HURRICANES = [2004, 2017, 2022, 2024];
-
 function Third({ title, note, rows, field, unit, steps }) {
   return <div>
     <h3>{title}</h3>
     <p>{note}</p>
-    <YearLines className="chart--third" dots={false} events={HURRICANES.map((y) => y + 1)} steps={steps} value={whole} heading={seasonEnding} lines={[{ key: field, label: unit, colour: C.juice, points: byEnd(rows, field) }]} label={`${title}. ${note}`} />
+    <YearLines className="chart--third" dots={false} steps={steps} value={whole} heading={seasonEnding} lines={[{ key: field, label: unit, colour: C.juice, points: byEnd(rows, field) }]} label={`${title}. ${note}`} />
   </div>;
 }
 
@@ -48,7 +45,7 @@ export default function JuiceInsight({ page }) {
     <ChartCard
       id="juice-harvest-title"
       title="Florida's orange harvest, acres and boxes per acre"
-      description={`By the year each season ends. Since ${season(f.before.year)}, acres are down ${pct(f.acres)} and boxes per acre ${pct(f.yield)}. Dashed lines mark the hurricanes of 2004, 2017, 2022 and 2024. The drop in the 1980s followed a series of freezes.`}
+      description={`By the year each season ends. Since ${season(f.before.year)}, acres are down ${pct(f.acres)} and boxes per acre ${pct(f.yield)}. The drop in the 1980s followed a series of freezes.`}
       tabs={[
         { label: 'Chart', content: <div className="juice-trio">
           <Third title="Harvest, million boxes" note={`${whole(f.before.boxes)} in ${season(f.before.year)}, ${whole(f.now.boxes)} in ${season(f.now.year)}`} rows={j.harvest} field="boxes" unit="Million boxes" steps={[50, 100]} />
@@ -71,7 +68,7 @@ export default function JuiceInsight({ page }) {
         <div><h3>Hurricanes</h3><p>The harvest fell {fall(2004)} in the season of the {external('https://www.ers.usda.gov/data-products/charts-of-note/109051', '2004 storms')}, {fall(2017)} with {external('https://www.ers.usda.gov/data-products/charts-of-note/87332', 'Irma in 2017')}, {fall(2022)} with {external('https://www.ers.usda.gov/data-products/charts-of-note/109051', 'Ian in 2022')} and {fall(2024)} with {external('https://www.ers.usda.gov/data-products/charts-of-note/112666', 'Milton in 2024')}.</p></div>
         <div><h3>Growers giving up</h3><p>Orange groves shrank from {whole(f.before.acres)},000 to {whole(f.now.acres)},000 acres. Alico, one of the largest growers, {external('https://ir.alicoinc.com/press-releases/detail/1424/alico-inc-announces-strategic-transformation-of', 'announced its exit')} in 2025, blaming the disease and the storms.</p></div>
       </div>
-      <p>These causes overlap, so the data cannot say how much each one matters.</p>
+      <p>These causes overlap, so it’s hard to say how much of the decline each one explains.</p>
     </section>
     <ChartCard
       id="juice-states-title"
