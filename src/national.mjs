@@ -1,19 +1,29 @@
 // One national price per food. Readers took a single city's wholesale price for the country's, so a page opens on the
 // BLS store price where the food has one, then on a widely advertised grocery ad price, then on the median wholesale
 // price across cities, and only then on one named city.
+import { isStandard, kindOf, perUnit, priceStatus } from './headline.mjs';
 import { addDays, midpoint, pctChange, priced } from './model.mjs';
 
-// The foods whose pages use this rule so far. `ad` names the advertised product closest to the wholesale one. `wholesale`
-// names the product across cities where they word it differently: New York and Los Angeles list the same yellow jumbo
-// onions without a grade.
-export const NATIONAL_FOODS = {
-  eggs: { ad: { product: 'Large White, Shell Egg, 12', package: 'carton of 12' } },
-  tomatoes: {},
-  avocados: { ad: { product: 'Hass', package: 'each' } },
-  lettuce: {},
-  potatoes: { ad: { product: 'Russet', package: '5 lb bag' } },
-  onions: { wholesale: { product: /^Yellow, (SPANISH )?HYBRID, jumbo(, U\.S\. One)?$/, label: 'Yellow, jumbo' }, ad: { product: 'Yellow', package: '3 lb bag' } },
+// The advertised item that matches each food's wholesale product, chosen by hand: the most advertised one is often
+// another variety, an organic one or a prepared one. A food without a fair match is left out.
+export const AD_ITEMS = {
+  apples: ['Red Delicious', 'per lb'], avocados: ['Hass', 'each'], bananas: ['Bananas', 'per lb'],
+  blackberries: ['Blackberries', '5.6-6 oz package'], blueberries: ['Blueberries', '1 pint (11-12 oz cntr w/ lid)'],
+  broccoli: ['Crown Cut', 'per lb'], 'brussels-sprouts': ['Brussels Sprouts', 'per lb'], cabbage: ['Round Green type', 'per lb'],
+  cantaloupes: ['Cantaloupes', 'each'], carrots: ['Carrots', '2 lb bag'], cauliflower: ['Cauliflower', 'each'], celery: ['Celery', 'each'],
+  cherries: ['Red Varieties', 'per lb'], cilantro: ['Cilantro', 'per bunch'], clementines: ['Clementines', '3 lb bag'],
+  cranberries: ['Cranberries', '12 oz bag'], cucumbers: ['Cucumbers', 'each'], dekopon: ['Dekopon (Shiranui)', 'per lb'],
+  eggplant: ['Eggplant', 'per lb'], eggs: ['Large White, Shell Egg, 12', 'carton of 12'], grapefruit: ['Red', 'each'],
+  grapes: ['White Seedless type', 'per lb'], lemons: ['Lemons', 'each'], limes: ['Limes', 'each'], mangoes: ['Round Varieties', 'each'],
+  mushrooms: ['White', '8 oz package'], onions: ['Yellow', '3 lb bag'], 'onions-green': ['Onions, Green', 'per bunch'],
+  oranges: ['Navel', 'per lb'], papaya: ['Maradol/Tainung Types', 'per lb'], pears: ["D'anjou", 'per lb'],
+  pineapples: ['Pineapples', 'each'], plantains: ['Plantains', 'per lb'], pomegranates: ['Pomegranates', 'each'],
+  potatoes: ['Russet', '5 lb bag'], raspberries: ['Raspberries', '6 oz package'], strawberries: ['Strawberries', '1 lb package'],
+  'sweet-potatoes': ['Sweet Potatoes', 'per lb'], turkey: ['Whole Turkey < 16 Lbs, Whole', 'lb'],
 };
+// Foods whose cities word the same product differently: New York and Los Angeles list the same yellow jumbo onions
+// without a grade.
+export const SAME_PRODUCT = { onions: { product: /^Yellow, (SPANISH )?HYBRID, jumbo(, U\.S\. One)?$/, label: 'Yellow, jumbo' } };
 
 export const NATIONAL_SOURCE = 'usda-terminal';
 export const NATIONAL_MARKET = 'US';
@@ -61,6 +71,27 @@ export function nationalSeries(groups, benchmark, id, rule) {
   return { ...benchmark, id, product: rule?.label ?? benchmark.product, source_id: NATIONAL_SOURCE, market: NATIONAL_MARKET, origin: '', retail: false, firstDate: observations[0].date, lastDate: latest.date, count: observations.length, latest, observations };
 }
 
+// Where cities are far apart, one of them starting or stopping its reports moves the median without any price moving.
+// A food where that made more than three jumps of over 15% in a year has no national price.
+export function reportingJumps(observations, asOf) {
+  const year = observations.filter((r) => r.date > addDays(asOf, -365));
+  return year.slice(1).filter((r, i) => r.cities !== year[i].cities && Math.abs(r.advertised_average / year[i].advertised_average - 1) > 0.15).length;
+}
+// The product to take the national price from: the page's benchmark where enough cities quote it, otherwise the standard
+// product of the same kind with a median on most days of the past quarter. Either needs a median on ten days of the past
+// month and thirty in all, and a swap keeps the price per pound or piece, so a food does not gain and lose its national price from one day to the next.
+const steady = (s, asOf) => s && priceStatus(NATIONAL_SOURCE, s.lastDate, asOf) === 'current' && s.count >= 30 && s.observations.filter((r) => r.date > addDays(asOf, -30)).length >= 10 && reportingJumps(s.observations, asOf) <= 3;
+export function pickNational(slug, groups, benchmark, asOf, id) {
+  if (benchmark.retail || benchmark.stage === 'Store price') return null;
+  const rule = SAME_PRODUCT[slug], own = nationalSeries(groups, benchmark, id(benchmark), rule);
+  if (steady(own, asOf)) return { series: own, benchmark, rule };
+  const live = groups.filter((s) => s.stage === 'Wholesale' && / Terminal Market$/.test(s.market) && s.lastDate > addDays(asOf, -30) && isStandard(s) && kindOf(s) === kindOf(benchmark) && (!perUnit(benchmark) || perUnit(s)?.unit === perUnit(benchmark).unit));
+  const products = [...Map.groupBy(live, (s) => JSON.stringify([s.product, s.package, s.sold ?? null])).values()].map((list) => ({ first: list[0], cities: new Set(list.map((s) => s.market)).size })).filter((p) => p.cities >= MIN_CITIES).sort((a, b) => b.cities - a.cities || b.first.count - a.first.count).slice(0, 6);
+  const quarter = (s) => s.observations.filter((r) => r.date > addDays(asOf, -90)).length;
+  const best = products.map(({ first }) => ({ series: nationalSeries(groups, first, id(first)), benchmark: first })).filter((x) => steady(x.series, asOf)).sort((a, b) => quarter(b.series) - quarter(a.series) || b.series.count - a.series.count || a.series.id.localeCompare(b.series.id))[0];
+  return best ?? null;
+}
+
 // Each city behind the latest median, dearest first. `seriesId` is the city's most quoted origin, to open its history.
 export function cityRows(groups, benchmark, date, rule) {
   return cityGroups(groups, benchmark, rule).flatMap((c) => {
@@ -72,10 +103,12 @@ export function cityRows(groups, benchmark, date, rule) {
   }).sort((a, b) => b.price - a.price || a.city.localeCompare(b.city));
 }
 
-// The national ad price named for a food, if stores advertise it widely. The typical week of the past two months
-// decides, so a page does not switch to another kind of price after one quiet week.
-export function nationalAd(groups, rule) {
-  const s = rule && groups.find((g) => g.retail && /^national$/i.test(g.market) && g.product === rule.product && g.package === rule.package);
-  const counts = s?.observations.filter(priced).slice(-AD_WEEKS).map((r) => r.evidence?.store_count ?? 0) ?? [];
-  return counts.length && median(counts) >= MIN_AD_STORES ? s : null;
+// The national ad price named for a food, if stores advertise it widely this season. The typical week of the past two
+// months decides, so a page does not switch to another kind of price after one quiet week.
+export function nationalAd(slug, groups, asOf) {
+  const [product, pkg] = AD_ITEMS[slug] ?? [];
+  const s = product && groups.find((g) => g.retail && /^national$/i.test(g.market) && g.product === product && g.package === pkg);
+  const rows = s ? s.observations.filter(priced) : [];
+  if (!rows.length || priceStatus(s.source_id, rows.at(-1).date, asOf) !== 'current') return null;
+  return median(rows.slice(-AD_WEEKS).map((r) => r.evidence?.store_count ?? 0)) >= MIN_AD_STORES ? s : null;
 }

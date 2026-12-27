@@ -29,7 +29,8 @@ export const isStandard = (s) => {
   const d = s.dimensions;
   return !['Y', 'Yes'].includes(d.organic) && !set(d.repack) && !set(d.qualifier) && !set(d.condition) && !(set(d.quality) && !/fine|good/i.test(d.quality)) && !/^(fair|ordinary|poor)/i.test(d.appearance ?? '') && !/^(ordinary|fair|poor)/i.test(d.cond ?? '');
 };
-const text = (s) => [s.commodity, s.dimensions.var ?? s.dimensions.variety, s.dimensions.properties].filter(set).join(' ');
+// A product's kind: the food, its variety and colour, without size, grade or package.
+export const kindOf = (s) => [s.commodity, s.dimensions.var ?? s.dimensions.variety, s.dimensions.properties].filter(set).join(' ');
 const sizeOf = (s) => (set(s.dimensions.item_size) ? s.dimensions.item_size : '');
 
 const recentCount = (s, lastDate) => s.observations.filter((r) => priced(r) && r.date > addDays(lastDate, -365) && r.date <= lastDate).length;
@@ -53,7 +54,7 @@ export function pickHeadline(groups, lastDate, override) {
   pool = narrow(pool, isStandard);
   pool = narrow(pool, (s) => { const r = s.observations.findLast(priced); return r.advertised_average !== null || (r.low !== null && r.high !== null); });
   pool = narrow(pool, (s) => !s.sold || s.sold === 'PER LB');
-  pool = mostQuoted(pool, text, lastDate);
+  pool = mostQuoted(pool, kindOf, lastDate);
   pool = mostQuoted(pool, (s) => s.package, lastDate);
   pool = mostQuoted(pool, sizeOf, lastDate);
   const last = (s) => s.observations.findLast(priced).date;
@@ -177,7 +178,7 @@ export function headlineSentence(h) {
 const titleWords = (v) => v.replace(/(^|[\s-])([a-z])/g, (m, a, b) => a + b.toUpperCase()).replace(/\b(And|Of|For|In)\b/g, (w) => w.toLowerCase());
 const slash = (label) => (label === 'each' ? ' Each' : label.replace(/^per (\d.*)$/, ' per $1').replace(/^per (?=[a-z])/, '/'));
 // A price short enough for a title: per pound, dozen, piece and so on where there is one, otherwise per package.
-const titlePrice = (h) => { const row = h.per?.price ?? h.price, label = h.per?.label ?? h.unit; return { figure: short(row), unit: label.length <= 14 ? slash(label) : '' }; };
+const titlePrice = (h) => { const row = h.per?.price ?? h.price, label = (h.per?.label ?? h.unit).replace(/^(per [\d.-]+ (?:oz|lb)) (?:package|bag|mesh bag)$/, '$1'); return { figure: short(row), unit: label.length <= 14 ? slash(label) : '' }; };
 const fits = (options, max) => options.find((t) => t && t.length <= max) ?? options.at(-1);
 // Titles lead with the food and its price, since that is what people search for. The first that fits 60 characters wins.
 export function headlineTitle(name, { trade, store, ad }) {
@@ -188,7 +189,8 @@ export function headlineTitle(name, { trade, store, ad }) {
   // "Today" stands only beside a price of the day; the store price is a monthly average and carries its month.
   const month = s && monthLabel(s.date).split(' ')[0];
   // The price shoppers pay comes first, as on the page, and the wholesale price second.
-  const wholesale = tp && [t.today && ` ${where} Today`, ` ${where}`].filter(Boolean).flatMap((w) => [`${tp.figure}${tp.unit}${w}`, (sp ?? ap)?.unit === tp.unit && `${tp.figure}${w}`]).filter(Boolean);
+  // Beside another price, a wholesale price whose unit does not fit would read as if it had the same unit.
+  const wholesale = !tp?.unit ? [] : [t.today && ` ${where} Today`, ` ${where}`].filter(Boolean).flatMap((w) => [`${tp.figure}${tp.unit}${w}`, (sp ?? ap)?.unit === tp.unit && `${tp.figure}${w}`]).filter(Boolean);
   if (s && t) return fits([
     ...wholesale.map((w) => `${n} Prices: ${sp.figure}${sp.unit} in Stores (${month}), ${w}`),
     ...wholesale.map((w) => `${n} Prices: ${sp.figure}${sp.unit} in Stores, ${w}`),

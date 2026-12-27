@@ -13,7 +13,7 @@ import { ALL_ITEMS, FOOD_AT_HOME, FOOD_INFLATION_FILES, FOOD_INFLATION_FOODS, FO
 import { GROCERY_CATEGORIES, GROCERY_FILES, GROCERY_FOODS, GROCERY_INDEXES, buildGroceries, category, groceriesCsv, groceryHeadline, longMonth } from '../src/groceries.mjs';
 import { BASE, addDays, curated, familyFor, marketKey, newsFamilies, groupSeries, markonNews, movers, nearest, priced, reports, summarize, usdaNews, isRetail, unitLabel, quoteShort } from '../src/model.mjs';
 import { HEADLINES, headlineOf, isIndexable, pickHeadline, pickStore } from '../src/headline.mjs';
-import { NATIONAL_FOODS, cityRows, nationalAd, nationalSeries } from '../src/national.mjs';
+import { cityRows, nationalAd, pickNational } from '../src/national.mjs';
 import { existsSync } from 'node:fs';
 import { MENU_SLUG, MENU_TITLE, buildMenu, menuCsv } from '../src/menuCalories.mjs';
 import { PROTEIN_FILES, PROTEIN_SLUG, PROTEIN_TITLE, buildProtein, proteinCsv } from '../src/protein.mjs';
@@ -340,17 +340,18 @@ for (const family of families) {
   if (storeHeadline && !groups.some((g) => g.id === store.id)) storeHeadline.slug = families.find((f) => f.matches.includes(store.commodity)).slug;
   // The page opens on a national price where the food has one (src/national.mjs). The benchmark stays one city's quote for
   // the overview, the movers and the food list, which compare each food with itself.
-  const national = NATIONAL_FOODS[family.slug];
-  const usMedian = national && nationalSeries(groups, benchmark, createHash('sha256').update(`national/${family.slug}/${benchmark.product}/${benchmark.package}`).digest('hex'), national.wholesale);
-  const usAd = national && nationalAd(ads, national.ad);
+  const national = pickNational(family.slug, groups, benchmark, asOf, (g) => createHash('sha256').update(`national/${family.slug}/${g.product}/${g.package}/${g.sold ?? ''}`).digest('hex'));
+  const usMedian = national?.series ?? null, usAd = nationalAd(family.slug, ads, asOf);
   if (usMedian) { const body = seriesFile(usMedian); usMedian.v = version(body); await writeFile(join(data, 'series', `${usMedian.id}.${usMedian.v}.json`), body); }
   const offered = [...wholesale, ...[usMedian, usAd].filter((s) => s && !wholesale.includes(s))];
   const ownStore = storeHeadline && !storeHeadline.slug && offered.find((g) => g.id === store.id);
   const opening = ownStore || usAd || usMedian || benchmark;
   const headlines = { trade: null, ad: null, store: storeHeadline, ...(leadHeadline ? { [leadHeadline.kind]: leadHeadline } : {}), ...(usMedian ? { trade: headlineOf(usMedian, asOf) } : {}), ...(usAd ? { ad: headlineOf(usAd, asOf) } : {}) };
   // Every kind of price side by side, each with its own change over a year, and the cities behind the wholesale median.
-  const prices = national && [ownStore, usAd, usMedian || benchmark].filter(Boolean).map((s) => ({ ...headlines[s.retail ? 'ad' : s.stage === 'Store price' ? 'store' : 'trade'], yearChange: summarize(s).yearChange }));
-  const cities = usMedian && { product: usMedian.product, package: usMedian.package, date: usMedian.lastDate, rows: cityRows(groups, benchmark, usMedian.lastDate, national.wholesale) };
+  // A city's own quote stands in for the median only while it is current.
+  const sideBySide = [ownStore, usAd ?? (headlines.ad && benchmark), usMedian ?? (leadHeadline?.kind === 'trade' && leadHeadline.status === 'current' && benchmark)].filter(Boolean);
+  const prices = (ownStore || usAd || usMedian) && !storeHeadline?.slug ? sideBySide.map((s) => ({ ...headlines[s.retail ? 'ad' : s.stage === 'Store price' ? 'store' : 'trade'], yearChange: summarize(s).yearChange })) : null;
+  const cities = usMedian && { product: usMedian.product, package: usMedian.package, date: usMedian.lastDate, rows: cityRows(groups, national.benchmark, usMedian.lastDate, national.rule) };
   const dates = familyRows.map((r) => r.date).sort();
   const summary = { slug: family.slug, name: family.name, singular: family.singular, description: family.description, curated: !family.auto, emoji: family.emoji ?? null, rows: familyRows.length, seriesCount: wholesale.length, markets: new Set(wholesale.map((s) => `${s.stage}/${s.market}`)).size, stages: [...new Set(wholesale.map((s) => s.stage))].sort(), firstDate: dates[0], lastDate: dates.at(-1), retailSeries: ads.length, retailOnly, indexable: isIndexable(Object.values(headlines), groups.reduce((n, g) => n + g.observations.filter(priced).length, 0)), priceDate: leadHeadline?.date ?? null };
   summaries.push(summary);
@@ -363,7 +364,7 @@ for (const family of families) {
   if (isLive && bench.monthChange !== null && bench.monthChange !== undefined) breadthRows.push({ slug: family.slug, name: family.name, change: bench.monthChange, market: benchmark.market, stage: benchmark.stage, price: quoteShort(bench.latest), unit: unitLabel(benchmark.package, benchmark.sold) });
   if (isLive) moverCandidates.push({ slug: family.slug, name: family.name, product: benchmark.product, origin: benchmark.origin, market: benchmark.market, stage: benchmark.stage, package: benchmark.package, retail: benchmark.retail, latest: compact(bench.latest), weekAgo: bench.weekAgo && compact(bench.weekAgo), weekChange: bench.weekChange, recent: benchmark.observations.filter((r) => priced(r) && r.date > addDays(lastDate, -30)).length });
   index.push({ slug: family.slug, name: family.name, curated: !family.auto, stages: summary.stages, markets: summary.markets, seriesCount: summary.seriesCount, firstDate: summary.firstDate, lastDate: summary.lastDate, product: benchmark.product, market: benchmark.market, stage: benchmark.stage, package: benchmark.package, sold: benchmark.sold, source_id: benchmark.source_id, status: leadHeadline?.status ?? null, store: storeHeadline && { price: storeHeadline.price.advertised_average, unit: storeHeadline.unit, date: storeHeadline.date }, latest: compact(bench.latest), yearAgo: bench.yearAgo && compact(bench.yearAgo), yearChange: bench.yearChange, matches: family.matches });
-  await writeFile(join(data, 'commodity', `${family.slug}.json`), JSON.stringify({ kind: 'commodity', key: `commodity/${family.slug}`, title: `${family.singular} prices`, summary, headlines, ...(national ? { prices, cities, cityQuote: leadHeadline } : {}), series: offered.filter((x) => marketKey(x) === marketKey(opening)).map(meta), seriesTotal: offered.length, initialSeriesId: opening.id, initialDimensions: opening.dimensions, initialReportTitle: opening.latest.evidence?.report_title ?? null, initialObservations: compactAll(opening.observations), comparison, common }));
+  await writeFile(join(data, 'commodity', `${family.slug}.json`), JSON.stringify({ kind: 'commodity', key: `commodity/${family.slug}`, title: `${family.singular} prices`, summary, headlines, ...(prices ? { prices, cities, cityQuote: leadHeadline } : {}), series: offered.filter((x) => marketKey(x) === marketKey(opening)).map(meta), seriesTotal: offered.length, initialSeriesId: opening.id, initialDimensions: opening.dimensions, initialReportTitle: opening.latest.evidence?.report_title ?? null, initialObservations: compactAll(opening.observations), comparison, common }));
   // The full product list loads after first paint; potatoes alone has close to 4,000 products.
   await writeFile(join(data, 'commodity', `${family.slug}.series.json`), JSON.stringify(offered.map(meta)));
   // Gzipped on disk rather than at upload time. These are the heaviest thing the site publishes, 758 MB of CSV
