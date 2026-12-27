@@ -17,7 +17,7 @@ const time = (ym) => Date.UTC(Number(ym.slice(0, 4)), Number(ym.slice(5, 7)) - 1
 // `steps` the gridline steps, so the same chart can show prices in dollars or cents instead of percent changes.
 // BLS skipped October 2025 in the federal shutdown; a single missing month is joined straight across, as the note
 // under the chart says, and a longer stretch breaks the line.
-export function CandyLines({ lines, label, value = signedPct, steps = [1, 2, 5, 10, 20, 50, 100] }) {
+export function CandyLines({ lines, label, value = signedPct, steps = [1, 2, 5, 10, 20, 50, 100], alignEnds = false }) {
   const canvas = useRef(null);
   useEffect(() => {
     if (!canvas.current) return undefined;
@@ -60,6 +60,7 @@ export function CandyLines({ lines, label, value = signedPct, steps = [1, 2, 5, 
         },
         plugins: {
           legend: { display: false },
+          endLabels: { align: alignEnds },
           tooltip: {
             backgroundColor: PAPER, titleColor: LABEL_INK, bodyColor: LABEL_INK,
             borderColor: RULE, borderWidth: 1, cornerRadius: 0, boxPadding: 4,
@@ -113,20 +114,25 @@ export function CandyYears({ years, month, limit }) {
 // The Halloween insight's chart: one point a year (September), change since the first year, one line per series.
 // `lines` is [{ key, label, colour, dashed?, points: [[year, pct]] }]. Yearly data, so each year gets a dot.
 const yearSteps = (from, to, width) => [1, 2, 4, 5, 10].find((s) => width / Math.ceil((to - from + 1) / s) >= 48) ?? 10;
-export function YearLines({ lines, label }) {
+// `value` formats ticks and the tooltip, `steps` are the gridline steps, `heading` titles the tooltip, and `dots` can be
+// turned off for a long run of years; `className` sizes the chart. `stacked` fills the lines as areas on top of each
+// other, first line at the bottom, and `tip` formats a tooltip value from (value, year, key) when it says more than the axis.
+export function YearLines({ lines, label, value = signedPct, steps = [10, 20, 25, 50], heading = (y) => `September ${y}`, dots = true, className = '', stacked = false, tip = value }) {
   const canvas = useRef(null);
   useEffect(() => {
     if (!canvas.current) return undefined;
     const years = lines.flatMap((l) => l.points.map((p) => p[0]));
     const from = Math.min(...years), to = Math.max(...years);
-    const scale = pctScale(lines.flatMap((l) => l.points.map((p) => p[1])), [10, 20, 25, 50]);
+    const totals = new Map(); for (const [x, y] of lines.flatMap((l) => l.points)) totals.set(x, (totals.get(x) ?? 0) + y);
+    const scale = pctScale(stacked ? [0, ...totals.values()] : lines.flatMap((l) => l.points.map((p) => p[1])), steps);
     const chart = new Chart(canvas.current, {
       type: 'line',
       data: { datasets: lines.map((l, order) => ({
         key: l.key, label: l.label, order, colour: l.colour,
         data: l.points.map(([x, y]) => ({ x, y })), parsing: false,
-        borderColor: l.colour, borderWidth: l.dashed ? 2 : 2.5, borderDash: l.dashed ? [6, 4] : undefined,
-        pointRadius: l.dashed ? 0 : 2.5, pointHoverRadius: 4, pointHitRadius: 12, pointBackgroundColor: l.colour, pointBorderWidth: 0, clip: false,
+        ...(stacked ? { fill: order ? '-1' : 'origin', backgroundColor: l.colour } : {}),
+        borderColor: l.colour, borderWidth: stacked ? 0 : l.dashed ? 2 : 2.5, borderDash: l.dashed ? [6, 4] : undefined,
+        pointRadius: l.dashed || !dots ? 0 : 2.5, pointHoverRadius: 4, pointHitRadius: 12, pointBackgroundColor: l.colour, pointBorderWidth: 0, clip: false,
       })) },
       plugins: [endLabels],
       options: {
@@ -146,11 +152,11 @@ export function YearLines({ lines, label }) {
             },
           },
           y: {
-            min: scale.min, max: scale.max,
+            min: scale.min, max: scale.max, stacked,
             border: { display: false },
             grid: { color: (c) => (c.tick?.value === 0 ? BASELINE : RULE), lineWidth: (c) => (c.tick?.value === 0 ? 1.25 : 1), drawTicks: false },
             afterBuildTicks: (axis) => { axis.ticks = scale.ticks.map((value) => ({ value })); },
-            ticks: { padding: 8, color: AXIS_INK, callback: (v) => (v === 0 ? '0%' : signedPct(v)) },
+            ticks: { padding: 8, color: AXIS_INK, callback: (v) => (v === 0 && value === signedPct ? '0%' : value(v)) },
           },
         },
         plugins: {
@@ -160,8 +166,8 @@ export function YearLines({ lines, label }) {
             borderColor: RULE, borderWidth: 1, cornerRadius: 0, boxPadding: 4,
             padding: 10, titleFont: { size: 13, weight: '600' }, bodyFont: { size: 12 },
             callbacks: {
-              title: (items) => `September ${items[0].raw.x}`,
-              label: (item) => `${item.dataset.label}: ${signedPct(item.parsed.y)}`,
+              title: (items) => heading(items[0].raw.x),
+              label: (item) => `${item.dataset.label}: ${tip(item.raw.y, item.raw.x, item.dataset.key)}`,
               labelColor: (item) => ({ borderColor: item.dataset.colour, backgroundColor: item.dataset.colour }),
             },
           },
@@ -170,7 +176,7 @@ export function YearLines({ lines, label }) {
     });
     return () => chart.destroy();
   });
-  return <div className="chart chart--candy"><div className="chart__canvas"><canvas ref={canvas} role="img" aria-label={label} /></div></div>;
+  return <div className={`chart chart--candy ${className}`.trim()}><div className="chart__canvas"><canvas ref={canvas} role="img" aria-label={label} /></div></div>;
 }
 
 // The key above YearLines: a swatch per line, dashed for a dashed line.

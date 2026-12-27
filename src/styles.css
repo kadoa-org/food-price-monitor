@@ -392,3 +392,9 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,su
 .dish__change{text-align:right;font-variant-numeric:tabular-nums}.dish__change b{font-size:19px}.dish--up .dish__change b{color:#b34f00}.dish--down .dish__change b{color:#005a8c}
 @media (max-width:640px){.menu-items--wide{display:none}.menu-items--narrow{display:block}
 .dish-axis,.dish-changes li{grid-template-columns:minmax(0,1fr) auto;gap:0 16px}.dish-axis div{grid-column:1/-1}.dish__track{grid-column:1/-1;grid-row:2;margin-bottom:8px}.dish__name,.dish__change{padding-bottom:2px}}
+/* Orange juice insight: harvest, acres and boxes per acre side by side, stacked on a phone. */
+.juice-trio{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:30px}
+.govuk-tabs__panel:has(> .juice-trio){min-height:0}
+.juice-trio h3{margin:0 0 5px;font-size:16px;line-height:1.3}.juice-trio p{margin:0 0 10px;font-size:16px;color:var(--gov-secondary)}
+.chart--candy.chart--third{--chart-height:240px}
+@media (max-width:760px){.juice-trio{grid-template-columns:minmax(0,1fr)}.chart--candy.chart--third{--chart-height:200px}}

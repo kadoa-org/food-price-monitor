@@ -97,7 +97,7 @@ export function endLabelRoom({ chart }) {
 }
 export const endLabels = {
   id: 'endLabels',
-  afterDatasetsDraw(chart) {
+  afterDatasetsDraw(chart, _, { align = false }) {
     if (chart.width < END_MIN_WIDTH) return;
     const items = chart.data.datasets.map((d, i) => {
       const meta = chart.getDatasetMeta(i);
@@ -105,6 +105,8 @@ export const endLabels = {
       return last && d.label ? { text: d.label, x: last.x, y: last.y } : null;
     }).filter(Boolean).sort((a, b) => a.y - b.y);
     for (let i = 1; i < items.length; i++) items[i].y = Math.max(items[i].y, items[i - 1].y + 16);
+    // With `align`, lines that end in different months still get their names in one column, clear of the longest line.
+    if (align) { const right = Math.max(...items.map((it) => it.x)); for (const it of items) it.x = right; }
     const { ctx } = chart; ctx.save();
     ctx.font = END_FONT; ctx.fillStyle = LABEL_INK; ctx.textBaseline = 'middle'; ctx.textAlign = 'left';
     for (const it of items) ctx.fillText(it.text, it.x + 8, it.y);

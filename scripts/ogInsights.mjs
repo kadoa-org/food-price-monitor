@@ -17,6 +17,14 @@ const month = (ym) => `${MONTHS[Number(ym.slice(5, 7)) - 1]} ${ym.slice(0, 4)}`;
 const pct = (v) => `${v > 0 ? '+' : ''}${Math.round(v)}%`;
 
 const builders = {
+  'us-orange-production': (page) => {
+    const { harvest } = page.juice;
+    return {
+      title: page.title, source: 'USDA',
+      key: 'Million boxes of oranges picked in Florida each season.',
+      lines: { from: '1980–81', to: '2025–26', series: [{ label: 'million boxes', values: harvest.map((r) => r.boxes), text: String(Math.round(harvest.at(-1).boxes)), colour: '#D55E00' }] },
+    };
+  },
   'fast-food-calories': (page) => {
     // The five chains with the largest items, all of them mains.
     const short = { 'El Diablo - Triple': 'Triple El Diablo', 'Triple Whopper with Bacon & Cheese': 'Triple Whopper', 'Big Breakfast with Hotcakes': 'Big Breakfast', 'Footlong Meatball Pepperoni': 'Meatball footlong', 'Spicy Angus Cheesesteak Half Pound': 'Half pound cheesesteak' };
