@@ -105,7 +105,7 @@ export function perUnit(s) {
   const pkg = s.package.toLowerCase();
   const packs = /^(?:cartons|flats|crates|containers|sacks|baled|flat cartons) (\d+) (\d+(?:\.\d+)?)-(lb|oz|kg|pint|quart|gallon)\b/.exec(pkg);
   if (packs) { const [name, factor] = SMALLER[packs[3]]; return { unit: name, count: Number(packs[1]) * Number(packs[2]) * factor }; }
-  const pounds = /^\d+(?:\.\d+)? kg\/(\d+(?:\.\d+)?) lb\b/.exec(pkg) ?? /^\d+(?:\.\d+)? kg \((\d+(?:\.\d+)?) lb\)/.exec(pkg) ?? /^(\d+(?:\.\d+)?) lb\b/.exec(pkg);
+  const pounds = /^\d+(?:\.\d+)? kg\/(\d+(?:\.\d+)?) lb\b/.exec(pkg) ?? /^\d+(?:\.\d+)? kg \((\d+(?:\.\d+)?) lb\)/.exec(pkg) ?? /^(\d+(?:\.\d+)?) (?:lb|pound)\b/.exec(pkg);
   if (pounds) return Number(pounds[1]) === 1 ? null : { unit: 'lb', count: Number(pounds[1]) };
   const kilos = /^(\d+(?:\.\d+)?) kg\b/.exec(pkg);
   if (kilos) return { unit: 'lb', count: Number(kilos[1]) * KG };

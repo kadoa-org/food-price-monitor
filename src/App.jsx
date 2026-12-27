@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Button, DataTable, GitHubButton, LiveBadge, NavBar, PhaseBanner, SearchInput, Section, SiteFooter, SiteHeader, Tag } from './kit';
 import CommandPalette from './CommandPalette';
-import { BASE, HOME, addDays, midpoint, download, closestSeries, fileUrl, seriesUrl, dateLabel, families, gapNote, money, monthLabel, number, pctLabel, quote, quoteShort, reports, shortMarket, sourceLink, summarize, unitLabel } from './model.mjs';
+import { BASE, HOME, addDays, midpoint, download, closestSeries, fileUrl, seriesUrl, dateLabel, families, fiveYears, gapNote, money, monthLabel, number, pctLabel, quote, quoteShort, reports, shortMarket, sourceLink, summarize, unitLabel } from './model.mjs';
 import { headlineDate, headlineSentence, perUnit, perUnitLabel, perUnitQuote, priceName, priceStatus } from './headline.mjs';
 import { NATIONAL_SOURCE } from './national.mjs';
 import PriceChart from './PriceChart';
@@ -179,7 +179,7 @@ function NewsList({ items, showFamilies = false, showNotes = false, compact = fa
 }
 function NewsSection({ items, common, slug }) {
   if (!items?.length) return null;
-  return <Section title="Market news" hint={slug ? 'USDA market tone changes and Markon crop updates.' : undefined}>
+  return <Section title="Market news" hint={slug ? 'Price moves reported by USDA markets, and Markon crop updates.' : undefined}>
     <NewsList items={items.slice(0, slug ? 10 : items.length)} showFamilies={!slug} showNotes={!!slug} />
   </Section>;
 }
@@ -257,14 +257,13 @@ function Commodity({ page }) {
   const per = perUnit({ ...selected, dimensions: history.dimensions });
   const each = summary && perUnitQuote(summary.latest, per);
   const isCurrent = priceStatus(selected.source_id, selected.lastDate, page.common.lastDate) === 'current';
-  // One price under the title: the one the page opens on, or the national store price where this page has it, otherwise
-  // every price there is.
-  const { store: storeLead, trade, ad } = page.headlines;
-  const leads = page.prices ? page.prices.slice(0, 1) : storeLead && !storeLead.slug ? [storeLead] : [storeLead, trade, ad].filter(Boolean);
+  // One price under the title: the one the page opens on.
+  const lead = page.prices?.[0] ?? Object.values(page.headlines).find(Boolean);
+  const past = monthly && !pending ? fiveYears(history.rows) : null;
   // The tables under the chart open a price in the figures and the chart above them.
   const open = (id) => { setSeriesId(id); setVisible(25); document.getElementById('selected-price')?.scrollIntoView({ block: 'start' }); };
   return <>
-    <div className="hero detail-hero"><div><h1 className="dk-h1">{page.title}</h1><p className="lede">{leads.length ? leads.map((h, i) => <React.Fragment key={h.seriesId}>{i > 0 && ' '}{h.slug ? <a href={`${url(h.slug)}?series=${h.seriesId}`}>{headlineSentence(h)}</a> : headlineSentence(h)}</React.Fragment>) : `USDA has listed ${page.summary.name.toLowerCase()} without giving a price.`}</p></div></div>
+    <div className="hero detail-hero"><div><h1 className="dk-h1">{page.title}</h1><p className="lede">{lead ? headlineSentence(lead) : `USDA has listed ${page.summary.name.toLowerCase()} without giving a price.`}</p></div></div>
     {/* The menus pick the product; the heading, the figures and the chart below all follow it. */}
     {page.seriesTotal > 1 && <div className="product-filters">
       <button type="button" className="dk-btn product-filters__toggle" aria-expanded={showFilters} aria-controls="product-filters" onClick={() => setShowFilters((o) => !o)}>Change market or product</button>
@@ -281,7 +280,7 @@ function Commodity({ page }) {
       { label: `${isCurrent ? 'Latest' : 'Last'} price${summary ? `, ${monthly ? monthLabel(summary.latest.date) : dateLabel(summary.latest.date)}` : ''}`, value: summary ? quoteShort(summary.latest) : '–', note: summary && (each ? `${quote(each).replace(/ (low|high) only$/, '')} ${perUnitLabel(per)}` : unit) },
       { label: selected?.stage === 'Store price' ? 'Month change' : '4-week change', value: summary?.monthAgo ? <ChangeTag value={summary.monthChange} /> : '–', note: summary && (summary.monthAgo ? `From ${quoteShort(summary.monthAgo)}` : 'No price to compare') },
       { label: 'Year change', value: summary?.yearAgo ? <ChangeTag value={summary.yearChange} /> : '–', note: summary && (summary.yearAgo ? `From ${quoteShort(summary.yearAgo)}` : 'No price to compare') },
-      { label: '12-month range', value: summary?.yearLow && summary.yearHigh ? quoteShort({ low: summary.yearLow.low ?? summary.yearLow.high ?? summary.yearLow.advertised_average, high: summary.yearHigh.high ?? summary.yearHigh.low ?? summary.yearHigh.advertised_average, advertised_average: null }) : '–', note: summary && 'Lowest and highest' },
+      past ? { label: '5-year range', value: quoteShort({ low: past.low, high: past.high, advertised_average: null }), note: past.note } : { label: '12-month range', value: summary?.yearLow && summary.yearHigh ? quoteShort({ low: summary.yearLow.low ?? summary.yearLow.high ?? summary.yearLow.advertised_average, high: summary.yearHigh.high ?? summary.yearHigh.low ?? summary.yearHigh.advertised_average, advertised_average: null }) : '–', note: summary && 'Lowest and highest' },
     ]} />}</div>
     <ChartCard
       id="chart-title"

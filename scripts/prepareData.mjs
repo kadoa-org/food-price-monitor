@@ -337,20 +337,21 @@ for (const family of families) {
   const lead = trade.length ? pickHeadline(trade, lastDate, rule.series) : retailOnly || family.ads ? pickHeadline(ads, lastDate, rule.series) : null;
   const benchmark = lead ?? groups.find((g) => g.id === store?.id) ?? pickHeadline(groups, lastDate);
   const leadHeadline = headlineOf(benchmark, asOf), storeHeadline = store && store.id !== benchmark.id ? headlineOf(store, asOf) : null;
-  if (storeHeadline && !groups.some((g) => g.id === store.id)) storeHeadline.slug = families.find((f) => f.matches.includes(store.commodity)).slug;
+  // Beef and pork take their store price from ground beef and bacon, so its history is offered on their pages too.
+  if (storeHeadline && !groups.includes(store)) { const body = seriesFile(store); store.v = version(body); await writeFile(join(data, 'series', `${store.id}.${store.v}.json`), body); }
   // The page opens on a national price where the food has one (src/national.mjs). The benchmark stays one city's quote for
   // the overview, the movers and the food list, which compare each food with itself.
   const national = pickNational(family.slug, groups, benchmark, asOf, (g) => createHash('sha256').update(`national/${family.slug}/${g.product}/${g.package}/${g.sold ?? ''}`).digest('hex'));
   const usMedian = national?.series ?? null, usAd = nationalAd(family.slug, ads, asOf);
   if (usMedian) { const body = seriesFile(usMedian); usMedian.v = version(body); await writeFile(join(data, 'series', `${usMedian.id}.${usMedian.v}.json`), body); }
-  const offered = [...wholesale, ...[usMedian, usAd].filter((s) => s && !wholesale.includes(s))];
-  const ownStore = storeHeadline && !storeHeadline.slug && offered.find((g) => g.id === store.id);
+  const offered = [...wholesale, ...[storeHeadline && store, usMedian, usAd].filter((s) => s && !wholesale.includes(s))];
+  const ownStore = storeHeadline && store;
   const opening = ownStore || usAd || usMedian || benchmark;
   const headlines = { trade: null, ad: null, store: storeHeadline, ...(leadHeadline ? { [leadHeadline.kind]: leadHeadline } : {}), ...(usMedian ? { trade: headlineOf(usMedian, asOf) } : {}), ...(usAd ? { ad: headlineOf(usAd, asOf) } : {}) };
   // Every kind of price side by side, each with its own change over a year, and the cities behind the wholesale median.
   // A city's own quote stands in for the median only while it is current.
   const sideBySide = [ownStore, usAd ?? (headlines.ad && benchmark), usMedian ?? (leadHeadline?.kind === 'trade' && leadHeadline.status === 'current' && benchmark)].filter(Boolean);
-  const prices = (ownStore || usAd || usMedian) && !storeHeadline?.slug ? sideBySide.map((s) => ({ ...headlines[s.retail ? 'ad' : s.stage === 'Store price' ? 'store' : 'trade'], yearChange: summarize(s).yearChange })) : null;
+  const prices = ownStore || usAd || usMedian ? sideBySide.map((s) => ({ ...headlines[s.retail ? 'ad' : s.stage === 'Store price' ? 'store' : 'trade'], yearChange: summarize(s).yearChange })) : null;
   const cities = usMedian && { product: usMedian.product, package: usMedian.package, date: usMedian.lastDate, rows: cityRows(groups, national.benchmark, usMedian.lastDate, national.rule) };
   const dates = familyRows.map((r) => r.date).sort();
   const summary = { slug: family.slug, name: family.name, singular: family.singular, description: family.description, curated: !family.auto, emoji: family.emoji ?? null, rows: familyRows.length, seriesCount: wholesale.length, markets: new Set(wholesale.map((s) => `${s.stage}/${s.market}`)).size, stages: [...new Set(wholesale.map((s) => s.stage))].sort(), firstDate: dates[0], lastDate: dates.at(-1), retailSeries: ads.length, retailOnly, indexable: isIndexable(Object.values(headlines), groups.reduce((n, g) => n + g.observations.filter(priced).length, 0)), priceDate: leadHeadline?.date ?? null };

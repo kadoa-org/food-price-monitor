@@ -109,9 +109,9 @@ if (flag('pages')) {
     if (page.kind !== 'commodity') { if (/\btoday\b/i.test(`${title} ${description}`)) bad(route.path, 'says "today"'); continue; }
     const shown = Object.values(page.headlines).filter(Boolean);
     const lede = /<p class="lede">([\s\S]*?)<\/p>/.exec(html)[1];
-    // A page with its own store price, or with the price table, opens on one price; the others sit in the table or the menu.
-    const single = page.prices || (page.headlines.store && !page.headlines.store.slug), opening = single ? shown.filter((x) => x.seriesId === page.initialSeriesId) : shown;
-    if (single && opening.length !== 1) bad(route.path, 'does not open on one of its headline prices');
+    // A page opens on one price; the others sit in the table under the chart.
+    const opening = shown.filter((x) => x.seriesId === page.initialSeriesId);
+    if (shown.length && opening.length !== 1) bad(route.path, 'does not open on one of its headline prices');
     for (const h of opening) {
       // The opening line gives the price per pound or piece where the package states it, the figures give the package price.
       const figure = quote(h.per?.price ?? h.price).replace(/ (low|high) only$/, ''), when = /^(bls|ers)-/.test(h.source_id) ? monthLabel(h.date) : dateLabel(h.date);
@@ -119,7 +119,7 @@ if (flag('pages')) {
       for (const [what, value] of [['price', figure], ['unit', h.per?.label ?? h.unit], ['date', when]]) if (!text(lede).includes(value)) bad(route.path, `opening text lacks the ${h.kind} ${what} ${value}`);
       if (!new RegExp(name, 'i').test(lede)) bad(route.path, `opening text does not say it is a ${h.kind} price`);
     }
-    for (const h of page.prices ? shown : opening) if (![h.price, h.per?.price].filter(Boolean).some((p) => body.includes(quoteShort(p)))) bad(route.path, `figures lack ${quoteShort(h.price)}`);
+    for (const h of shown) if (![h.price, h.per?.price].filter(Boolean).some((p) => body.includes(quoteShort(p)))) bad(route.path, `figures lack ${quoteShort(h.price)}`);
     const said = description.match(/\$[\d,.]*\d/g) ?? [], known = new Set(shown.flatMap((h) => [h.price, h.per?.price].filter(Boolean).flatMap((p) => quote(p).match(/\$[\d,.]*\d/g))));
     if (shown.length && !said.length) bad(route.path, 'description has no price');
     for (const v of said) if (!known.has(v)) bad(route.path, `description says ${v}, which is not a headline price`);

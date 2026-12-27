@@ -279,6 +279,16 @@ export function summarize(series) {
   const yearHigh = yearRows.reduce((b, r) => (highOf(r) !== null && (!b || highOf(r) > highOf(b)) ? r : b), null);
   return { latest, weekAgo, monthAgo, yearAgo, weekChange: pctChange(latest, weekAgo), monthChange: pctChange(latest, monthAgo), yearChange: pctChange(latest, yearAgo), gap: longestGap(yearRows), yearLow, yearHigh, yearReports: yearRows.length, sparkline: yearRows.map((r) => ({ date: r.date, low: r.low, high: r.high, advertised_average: r.advertised_average })) };
 }
+// Where a monthly price stands in its past five years: the range, and the share of the other months that were cheaper.
+// Null with less than four years of months, which could not tell a high price from a short memory.
+export function fiveYears(rows) {
+  const all = rows.filter(priced), latest = all.at(-1);
+  const months = latest ? all.filter((r) => r.date > addDays(latest.date, -5 * 365)) : [];
+  if (months.length < 48) return null;
+  const now = midpoint(latest), others = months.slice(0, -1).map(midpoint), low = Math.min(now, ...others), high = Math.max(now, ...others);
+  const share = Math.round((others.filter((v) => v < now).length / others.length) * 100);
+  return { low, high, note: now === high ? 'Now at the highest' : now === low ? 'Now at the lowest' : `Now above ${share}% of months` };
+}
 // The seasonal reference band: for the same weeks in every previous year we hold (weekday-aligned, 52-week shifts),
 // the lowest low and the highest high. An envelope, not an average, so no price is invented.
 // Weekly aggregation for sparklines: one bar per Monday-to-Sunday week with the week's lowest low, highest high and
@@ -335,7 +345,16 @@ export function gapNote(rows, startDate, endDate, monthly = false) {
 const mode = (values) => { const counts = new Map(); for (const v of values) counts.set(v, (counts.get(v) ?? 0) + 1); return [...counts.entries()].sort((a, b) => b[1] - a[1] || String(a[0]).localeCompare(String(b[0])))[0]?.[0] ?? null; };
 const toneText = (t) => (t ? String(t).toLowerCase().replace(/^market\s+/, '').replace(/\.$/, '').trim() : '');
 const sentence = (label, v) => (v ? `${label} ${String(v).toLowerCase().replace(/\.$/, '')}.` : '');
-const steady = (t) => /^(about |generally |mostly )?steady$/.test(t);
+// A tone is steady when every part of it is: "organic about steady; others steady".
+const steady = (t) => t.split(/[,;]|\. /).every((part) => /\bsteady$/.test(part.trim()));
+// The reports are written in capitals, so names are given theirs back: states, countries, growing areas and the named
+// varieties. Two-letter states only where the letters are not also a word.
+const PROPER_NAMES = ['alabama', 'arizona', 'arkansas', 'california', 'colorado', 'connecticut', 'delaware', 'florida', 'georgia', 'hawaii', 'idaho', 'illinois', 'indiana', 'kentucky', 'louisiana', 'maine', 'maryland', 'massachusetts', 'michigan', 'minnesota', 'mississippi', 'missouri', 'montana', 'nebraska', 'nevada', 'new jersey', 'new mexico', 'new york', 'north carolina', 'south carolina', 'north dakota', 'dakota', 'ohio', 'oklahoma', 'oregon', 'pennsylvania', 'tennessee', 'texas', 'vermont', 'virginia', 'washington', 'wisconsin',
+  'argentina', 'australia', 'belgium', 'brazil', 'canada', 'chile', 'china', 'colombia', 'costa rica', 'dominican republic', 'ecuador', 'egypt', 'guatemala', 'holland', 'honduras', 'israel', 'italy', 'jamaica', 'mexico', 'morocco', 'netherlands', 'new zealand', 'nicaragua', 'panama', 'peru', 'puerto rico', 'south africa', 'spain', 'turkey', 'uruguay', 'british columbia', 'ontario', 'quebec', 'prince edward island', 'baja', 'imperial valley', 'salinas', 'yuma',
+  'ambrosia', 'braeburn', 'cortland', 'cosmic crisp', 'empire', 'envy', 'fuji', 'gala', 'golden delicious', 'granny smith', 'honeycrisp', 'jonagold', 'mcintosh', 'pink lady', 'red delicious', 'bartlett', 'bosc', 'comice', "d'anjou", 'burbank', 'norkotah', 'hass', 'maradol', 'tommy atkins', 'ataulfo', 'navel', 'valencia', 'minneola', 'murcott'];
+const NAME_WORDS = new RegExp(`\\b(${[...PROPER_NAMES].sort((a, b) => b.length - a.length).join('|')})(s?)\\b`, 'g');
+const toneHeadline = (t) => t.replace(/[,;.]?\s*(and )?(all )?others? (about |generally |mostly )?steady$/, '').replace(/\s{2,}/g, ' ')
+  .replace(NAME_WORDS, (m) => m.replace(/(^|[\s'])([a-z])/g, (x, a, b) => a + b.toUpperCase())).replace(/\b(ny|nj|pa|wa|ca|fl|mi|mn|wi|nc|tx)\b/g, (m) => m.toUpperCase()).replace(/\bu\.?s\.? ?one\b/g, 'U.S. One').replace(/\bsize ([ab])\b/g, (m, x) => `size ${x.toUpperCase()}`);
 export function usdaNews(rows, family, cutoff, sourceUrl) {
   // A terminal market report carries one tone comment for the whole market, so its rows group by market; the origin
   // in `district` is where the produce came from, not a reporting place. Shipping point reports are written per
@@ -353,13 +372,15 @@ export function usdaNews(rows, family, cutoff, sourceUrl) {
       const remark = mode(day.map((r) => r.comment).filter(Boolean)) ?? '';
       const last = /\b(last|final) report\b/i.test(`${comment ?? ''} ${remark}`);
       const resumed = prevDate && Date.parse(date) - Date.parse(prevDate) > 14 * DAY;
-      // News is a change of market tone away from or back to steady, a seasonal start or a final report. Daily
-      // repeats of "steady" and rewordings of supply and demand notes are not.
-      const toneChanged = tone && previousTone !== null && tone !== previousTone && !(steady(tone) && steady(previousTone));
-      const first = day[0]; const place = titleCase(placeOf(first)) || first.market;
+      // News is a price that moved, a seasonal start or a final report. A market that is steady, or steady again, and
+      // rewordings of supply and demand notes are not.
+      const toneChanged = tone && previousTone !== null && tone !== previousTone && !steady(tone);
+      const first = day[0]; const place = titleCase(placeOf(first)) || first.market.replace(/ Terminal Market$/, '');
+      // A page can cover several commodities; the ones beside its main one are named, so two reports from a market differ.
+      const name = first.commodity === (family.matches?.[0] ?? first.commodity) ? family.name : first.commodity;
       if (date >= cutoff && (resumed || last || toneChanged)) {
-        const headline = last ? 'final report of the season' : resumed ? `quotes resume${tone ? `, ${tone}` : ''}` : tone;
-        items.push({ id: `usda-${key}-${date}`.replace(/[^a-z0-9-]+/gi, '-'), date, source: 'USDA', families: [family.slug], title: `${family.name}, ${place}: ${headline}`, url: sourceUrl(first.source_id), text: [sentence('Supply', supply), sentence('Demand', demand), comment && !last ? String(comment).trim().replace(/([^.])$/, '$1.') : ''].filter(Boolean).join(' '), notes: [] });
+        const headline = last ? 'final report of the season' : resumed ? `quotes resume${tone && !steady(tone) ? `, ${toneHeadline(tone)}` : ''}` : toneHeadline(tone);
+        items.push({ id: `usda-${key}-${date}`.replace(/[^a-z0-9-]+/gi, '-'), date, source: 'USDA', families: [family.slug], title: `${name}, ${place}: ${headline}`, url: sourceUrl(first.source_id), text: [sentence('Supply', supply), sentence('Demand', demand), comment && !last ? String(comment).trim().replace(/([^.])$/, '$1.') : ''].filter(Boolean).join(' '), notes: [] });
       }
       previousTone = tone || previousTone; prevDate = date;
     }

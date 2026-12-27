@@ -1,6 +1,6 @@
 import { withGaps } from '../src/chartSetup.mjs';
 import { expect, test } from 'bun:test';
-import { closestSeries, autoFamily, download, fileUrl, pageFiles, shortMarket, dateLabel, familyFor, findingSentence, gapNote, groupSeries, markonTitle, newsFamilies, slugify, titleCase, usdaNews, longestGap, nearest, pageKey, pctChange, pctLabel, quote, summarize, unitLabel, yearEarlier } from '../src/model.mjs';
+import { closestSeries, autoFamily, download, fileUrl, fiveYears, pageFiles, shortMarket, dateLabel, familyFor, findingSentence, gapNote, groupSeries, markonTitle, newsFamilies, slugify, titleCase, usdaNews, longestGap, nearest, pageKey, pctChange, pctLabel, quote, summarize, unitLabel, yearEarlier } from '../src/model.mjs';
 import { stepMode } from '../src/chartSetup.mjs';
 const row = { id: 'a', series_id: 'red-25lb', date: '2026-09-18', commodity: 'Onions, Dry', market: 'Market', market_stage: 'Shipping Point', package: '25 lb sacks', low: 9, high: 11, mostly_low: null, mostly_high: null, advertised_average: null, comment: null, dimensions: { organic: 'N', var: 'RED' } };
 test('formats dates and quotes as day month year and "to" ranges without locale data', () => {
@@ -84,8 +84,7 @@ test('USDA news items appear only when the market tone changes, quotes resume or
   const items = usdaNews(rows, { slug: 'onions', name: 'Onions' }, '2026-09-01', () => 'https://example.org');
   expect(items.map((i) => [i.date, i.title])).toEqual([
     ['2026-09-03', 'Onions, Twin Falls-Burley District Idaho: slightly higher'],
-    ['2026-09-05', 'Onions, Twin Falls-Burley District Idaho: steady'],
-    ['2026-09-25', 'Onions, Twin Falls-Burley District Idaho: quotes resume, steady'],
+    ['2026-09-25', 'Onions, Twin Falls-Burley District Idaho: quotes resume'],
     ['2026-09-26', 'Onions, Twin Falls-Burley District Idaho: final report of the season'],
   ]);
   expect(items[0].text).toBe('Demand moderate.');
@@ -131,7 +130,7 @@ test('terminal market news groups by market, not by produce origin', () => {
   const rows = [...day('2026-09-16', 'STEADY.', ['GEORGIA', 'QUEBEC']), ...day('2026-09-17', 'SLIGHTLY LOWER.', ['GEORGIA', 'QUEBEC'])];
   const items = usdaNews(rows, { slug: 'onions', name: 'Onions' }, '2026-09-01', () => 'u');
   expect(items.length).toBe(1);
-  expect(items[0].title).toBe('Onions, Atlanta Terminal Market: slightly lower');
+  expect(items[0].title).toBe('Onions, Atlanta: slightly lower');
 });
 test('a published page resolves its data files through its index, a local one by name', () => {
   const page = { kind: 'commodity', summary: { slug: 'eggs' } };
@@ -154,4 +153,16 @@ test('a monthly store price makes no market news', () => {
 test('a quote holds until the next report; an average covers the time up to its date', () => {
   expect(stepMode([{ low: 80, high: 82, advertised_average: null }])).toBe('before');
   expect(stepMode([{ low: null, high: null, advertised_average: 1.88 }])).toBe('after');
+});
+test('market news is a price that moved, with names in capitals and no steady remainder', () => {
+  const report = (date, tone, commodity = 'Potatoes') => ({ source_id: 'usda-2279', market_stage: 'Terminal', market: 'Atlanta Terminal Market', commodity, date, dimensions: {}, evidence: { market_tone_comments: tone } });
+  const news = (rows) => usdaNews(rows, { slug: 'potatoes', name: 'Potatoes', matches: ['Potatoes'] }, '2026-09-01', () => 'u').map((i) => i.title);
+  expect(news([report('2026-09-01', 'STEADY'), report('2026-09-02', 'MARKET IDAHO NORKOTAH 60S HIGHER, NORTH DAKOTA LOWER, OTHERS ABOUT STEADY.'), report('2026-09-03', 'ABOUT STEADY'), report('2026-09-04', 'ORGANIC ABOUT STEADY; OTHERS STEADY')])).toEqual(['Potatoes, Atlanta: Idaho Norkotah 60s higher, North Dakota lower']);
+  expect(news([report('2026-09-01', 'STEADY', 'Potatoes, Sweet'), report('2026-09-02', 'NY HIGHER', 'Potatoes, Sweet')])).toEqual(['Potatoes, Sweet, Atlanta: NY higher']);
+});
+test('a price is placed in its past five years only with four years of months behind it', () => {
+  const rows = (values) => values.map((v, i) => ({ date: new Date(Date.UTC(2022, i + 1, 0)).toISOString().slice(0, 10), low: null, high: null, advertised_average: v }));
+  expect(fiveYears(rows([...Array(40).fill(1), ...Array(10).fill(3), 2]))).toEqual({ low: 1, high: 3, note: 'Now above 80% of months' });
+  expect(fiveYears(rows([...Array(50).fill(1), 2])).note).toBe('Now at the highest');
+  expect(fiveYears(rows(Array(30).fill(1)))).toBeNull();
 });
