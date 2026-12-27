@@ -17,9 +17,10 @@ import { NATIONAL_FOODS, cityRows, nationalAd, nationalSeries } from '../src/nat
 import { existsSync } from 'node:fs';
 import { MENU_SLUG, MENU_TITLE, buildMenu, menuCsv } from '../src/menuCalories.mjs';
 import { PROTEIN_FILES, PROTEIN_SLUG, PROTEIN_TITLE, buildProtein, proteinCsv } from '../src/protein.mjs';
+import { JUICE_SLUG, JUICE_TITLE, buildJuice, juiceCsv } from '../src/orangeJuice.mjs';
 import { VALUE_SLUG, VALUE_TITLE, buildFoodValue, foodValueCsv } from '../src/foodValue.mjs';
 import { SHRINK_SLUG, buildShrinkflation, shrinkflationCsv, shrinkflationTitle } from '../src/shrinkflation.mjs';
-import { FARM_BUREAU_BLS_FILES, THANKSGIVING_SLUG, THANKSGIVING_SOURCES, buildThanksgiving, compareFarmBureau, thanksgivingBanner, thanksgivingCsv, thanksgivingPageTitle, turkeyNow } from '../src/thanksgiving.mjs';
+import { FARM_BUREAU_BLS_FILES, THANKSGIVING_SLUG, THANKSGIVING_SOURCES, buildThanksgiving, compareFarmBureau, thanksgivingCsv, thanksgivingPageTitle, turkeyNow } from '../src/thanksgiving.mjs';
 
 const root = resolve(import.meta.dirname, '..');
 // Sent to BLS and FRED, which refuse requests without a User-Agent. A generic name, never a person's contact.
@@ -169,6 +170,9 @@ try {
   console.error(JSON.stringify({ step: 'thanksgiving', status: 'unavailable', error: error.message }));
 }
 // Fast food calories: the chains' menus as collected (src/menuItems.json), fixed until menu-nutrition/build.py runs again.
+// Orange juice: yearly and monthly figures committed with the site, rebuilt by scripts/orangeJuice.mjs.
+const juice = buildJuice(JSON.parse(await readFile(join(root, 'src/orangeJuice.json'), 'utf8')));
+await writeFile(join(data, 'downloads', `${JUICE_SLUG}.csv.gz`), gzipSync(juiceCsv(juice)));
 const menu = buildMenu(JSON.parse(await readFile(join(root, 'src/menuItems.json'), 'utf8')));
 await writeFile(join(data, 'downloads', `${MENU_SLUG}.csv.gz`), gzipSync(menuCsv(menu)));
 console.error(JSON.stringify({ step: 'menu-calories', status: 'ok', chains: menu.menus.length, items: menu.items, compared: menu.pairs.length }));
@@ -218,12 +222,8 @@ const GROCERY_SLUG = 'grocery-prices-october-2026';
 const groceryTitle = groceries ? groceryHeadline(groceries) : 'US food prices in October 2026';
 // The newest insight, announced in a banner under the navigation on every other page until the date given, as on the
 // energy monitor. Decided here, before any page is written, so every page and its prerender carry it. The banner shows
-// the insight's own title, so the link reads the same as the page it opens; at 41 characters it fits a phone on one line.
-const ANNOUNCE = protein
-  ? { slug: PROTEIN_SLUG, until: '2027-01-31', text: PROTEIN_TITLE }
-  : turkey
-  ? { slug: THANKSGIVING_SLUG, until: '2026-11-30', text: thanksgivingBanner(turkey) }
-  : { slug: GROCERY_SLUG, until: '2026-12-15', text: groceryTitle };
+// the insight's own title, so the link reads the same as the page it opens.
+const ANNOUNCE = { slug: JUICE_SLUG, until: '2027-01-31', text: JUICE_TITLE };
 if (new Date().toISOString().slice(0, 10) <= ANNOUNCE.until) common.announce = { key: `insights/${ANNOUNCE.slug}`, href: `${BASE}/insights/${ANNOUNCE.slug}`, title: ANNOUNCE.text };
 
 const featured = [];
@@ -453,6 +453,7 @@ try {
 // files it.
 const sentenceList = (items) => items.join(', ').replace(/, ([^,]*)$/, ' and $1');
 const INSIGHTS = [
+  { slug: JUICE_SLUG, published: '2026-12-27', format: 'chart', title: JUICE_TITLE, summary: "Florida's orange harvest since 1980, where US orange juice comes from now, and what juice and oranges cost in stores.", data: { juice } },
   { slug: VALUE_SLUG, published: '2026-12-23', format: 'chart', title: VALUE_TITLE, summary: "The calories and grams of protein a dollar buys at Trader Joe's, from flour to spinach, at the prices on its website in December 2026.", data: { value } },
   { slug: MENU_SLUG, published: '2026-12-22', format: 'chart', title: MENU_TITLE, summary: `Calories in ${menu.items.toLocaleString('en-US')} menu items at ${menu.menus.length} US fast food chains, and how ${menu.pairs.length} dishes changed since 2017.`, data: { menu } },
   { slug: PROTEIN_SLUG, published: '2026-12-21', format: 'chart', title: PROTEIN_TITLE, summary: protein ? `Protein content of ${protein.rows.length} foods against what 30 grams of that protein cost, from ${protein.rows[0].name.toLowerCase()} to ${protein.rows.at(-1).name.toLowerCase()}, at current US prices.` : 'Protein content of common foods against what 30 grams of that protein cost.', data: { protein } },
