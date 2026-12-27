@@ -1,5 +1,5 @@
 import React, { useEffect, useRef } from 'react';
-import { AXIS_INK, BASELINE, Chart, DAY, INK, LABEL_INK, PAPER, RULE, dayLabel, money, monthTicks, tickLabel, withGaps } from './chartSetup.mjs';
+import { AXIS_INK, BASELINE, Chart, DAY, INK, LABEL_INK, PAPER, RULE, dayLabel, money, monthTicks, stepMode, tickLabel, withGaps } from './chartSetup.mjs';
 import { dateLabel, gapThreshold, midpoint, priced, quote } from './model.mjs';
 
 // One line: the middle of the day's quoted range, which is the figure every change on the site is measured from.
@@ -13,9 +13,10 @@ import { dateLabel, gapThreshold, midpoint, priced, quote } from './model.mjs';
 // leaves an empty strip above and below the line.
 function scale(values, count) {
   const min = Math.min(...values), max = Math.max(...values);
-  const raw = Math.max(max - min, max * 0.15) / count;
+  // Labels are in whole cents, so the step is never finer than one.
+  const raw = Math.max((max - min || max * 0.15) / count, 0.01);
   const power = 10 ** Math.floor(Math.log10(raw));
-  const step = [1, 2, 2.5, 5, 10].map((n) => n * power).find((n) => n >= raw);
+  const step = [1, 2, 2.5, 5, 10].map((n) => n * power).find((n) => n >= raw && Number.isInteger(Number((n * 100).toFixed(6))));
   const pad = (max - min || step) * 0.1;
   return { min: Math.max(0, min - pad), max: max + pad * 0.6, step };
 }
@@ -65,7 +66,7 @@ export default function PriceChart({ rows, startDate, endDate, unit = '', yTitle
           parsing: false,
           borderColor: INK,
           borderWidth: 2,
-          stepped: 'after',
+          stepped: stepMode(list),
           pointRadius: (c) => (c.raw?.x === last ? 3.5 : 0),
           pointBackgroundColor: INK,
           pointBorderColor: PAPER,
@@ -120,7 +121,7 @@ export default function PriceChart({ rows, startDate, endDate, unit = '', yTitle
           tooltip: {
             backgroundColor: PAPER, titleColor: LABEL_INK, bodyColor: LABEL_INK,
             borderColor: RULE, borderWidth: 1, cornerRadius: 0, displayColors: false,
-            padding: 10, titleFont: { size: 13, weight: '600' }, bodyFont: { size: 12 },
+            padding: 10, titleFont: { size: 14, weight: '600' }, bodyFont: { size: 14 },
             itemSort: (a, b) => a.dataset.order - b.dataset.order,
             callbacks: {
               title: (items) => dayLabel(items[0].parsed.x),

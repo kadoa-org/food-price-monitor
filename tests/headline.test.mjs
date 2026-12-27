@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { expect, test } from 'bun:test';
-import { headlineDescription, headlineOf, headlineSentence, headlineTitle, isIndexable, isToday, perUnit, pickHeadline, pickStore, priceStatus } from '../src/headline.mjs';
+import { headlineDescription, headlineOf, headlineSentence, headlineTitle, isIndexable, isToday, perUnit, pickHeadline, pickStore, priceName, priceStatus } from '../src/headline.mjs';
 import { REDIRECTS, familyFor, flagSuspects, priced, singularName, unitLabel } from '../src/model.mjs';
 
 const quoted = (date, low, high = low) => ({ date, low, high, advertised_average: null });
@@ -44,12 +44,12 @@ test('text names both prices, each with its own date, within the search limits',
   expect(description).toContain('Nov 2026'); expect(description).toContain('18 Dec 2026'); expect(description.length).toBeLessThanOrEqual(155);
   // "Today" next to a store price would date a monthly average wrongly, so the store price carries its month.
   if (/Today/.test(title)) expect(title).toContain('(Nov)');
-  expect(headlineSentence(shop)).toContain('average US store price');
+  expect(headlineSentence(shop)).toBe('US store price: $2.14 per lb in Nov 2026.');
 });
 test('an old price is never presented as current', () => {
   const old = headlineOf({ ...store, observations: [average('2019-09-30', 2.79)] }, '2026-12-22');
   expect(headlineTitle('Bologna', { trade: null, store: old, ad: null })).toBe('Bologna Prices: Last Quoted Sep 2019');
-  expect(headlineSentence(old)).toContain('discontinued');
+  expect(headlineSentence(old)).toBe('Last US store price: $2.79 per lb in Sep 2019. No longer published.');
   expect(isIndexable([old], 200)).toBe(false);
   expect(isIndexable([headlineOf(store, '2026-12-22')], 9)).toBe(false);
   expect(isIndexable([headlineOf(store, '2026-12-22')], 10)).toBe(true);
@@ -72,4 +72,10 @@ test('merged pages share a family and redirect', () => {
 });
 test('names before "prices" are singular where English wants it', () => {
   expect(['Lemons', 'Tomatoes', 'Cherries', 'Asparagus', 'Collard greens'].map(singularName)).toEqual(['Lemon', 'Tomato', 'Cherry', 'Asparagus', 'Collard greens']);
+});
+test('a price is named by its market and stage, the same way everywhere', () => {
+  expect(priceName({ stage: 'Wholesale', market: 'Boston Terminal Market' })).toBe('Boston wholesale price');
+  expect(priceName({ stage: 'Shipping point', market: 'Idaho Falls FOB SC' })).toBe('Idaho Falls shipping point price');
+  expect(priceName({ stage: 'Store price', market: 'U.S. city average' })).toBe('US store price');
+  expect(priceName({ stage: 'Retail promotion', market: 'National' })).toBe('US grocery ad price');
 });

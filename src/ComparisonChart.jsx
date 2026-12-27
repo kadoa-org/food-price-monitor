@@ -63,7 +63,7 @@ export default function ComparisonChart({ store, wholesale, unit }) {
           tooltip: {
             backgroundColor: PAPER, titleColor: LABEL_INK, bodyColor: LABEL_INK,
             borderColor: RULE, borderWidth: 1, cornerRadius: 0, boxPadding: 4,
-            padding: 10, titleFont: { size: 13, weight: '600' }, bodyFont: { size: 12 },
+            padding: 10, titleFont: { size: 14, weight: '600' }, bodyFont: { size: 14 },
             itemSort: (a, b) => a.dataset.order - b.dataset.order,
             filter: (item) => item.raw?.y !== null,
             callbacks: {

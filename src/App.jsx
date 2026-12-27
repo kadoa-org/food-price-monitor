@@ -1,8 +1,9 @@
 import React, { useEffect, useState } from 'react';
 import { Button, DataTable, GitHubButton, LiveBadge, NavBar, PhaseBanner, SearchInput, Section, SiteFooter, SiteHeader, Tag } from './kit';
 import CommandPalette from './CommandPalette';
-import { BASE, HOME, addDays, midpoint, download, fileUrl, seriesUrl, dateLabel, families, gapNote, marketKey, money, monthLabel, number, pctLabel, quote, reports, shortMarket, sourceLink, summarize, unitLabel } from './model.mjs';
-import { headlineDate, headlineName, headlineSentence } from './headline.mjs';
+import { BASE, HOME, addDays, midpoint, download, closestSeries, fileUrl, seriesUrl, dateLabel, families, gapNote, money, monthLabel, number, pctLabel, quote, quoteShort, reports, shortMarket, sourceLink, summarize, unitLabel } from './model.mjs';
+import { headlineDate, headlineSentence, perUnit, perUnitLabel, perUnitQuote, priceName, priceStatus } from './headline.mjs';
+import { NATIONAL_SOURCE } from './national.mjs';
 import PriceChart from './PriceChart';
 import ComparisonChart, { COMPARISON_COLOURS } from './ComparisonChart';
 import { ChangeTag, ChartCard, FilterSelect, KeyFigures, SectionHeading, ShowMore } from './Figures';
@@ -181,31 +182,23 @@ function NewsSection({ items, common, slug }) {
   </Section>;
 }
 const RANGES = [['30', '30 days'], ['365', '1 year'], ['all', 'All']];
-// Change since the start of the period is the default: it is the reading every change on the site uses, and it lets two
-// foods be compared at a glance. The price itself is one choice away and always in the readout and the table.
-const MEASURES = [['change', 'Percent change'], ['price', 'Price']];
+// The price is the default: the page is about what the food costs, and the figures above the chart already give the changes.
+const MEASURES = [['price', 'Price'], ['change', 'Percent change']];
 // A monthly series has one point in 30 days, so it offers the windows that hold enough of them to read.
 const MONTHLY_RANGES = [['365', '1 year'], ['1825', '5 years'], ['all', 'All']];
-// A select is a last resort. One option is not a choice, so it is shown as a fact instead of a control.
-function Choice({ label, value, options, onChange, className = '' }) {
-  if (options.length === 1) return <div className={`filter-fact ${className}`.trim()}><span className="filter-fact-label">{label}</span><span className="filter-fact-value">{options[0].label}</span></div>;
-  return <label className={className || undefined}>{label}<select value={value} title={options.find((o) => o.value === value)?.label} onChange={(e) => onChange(e.target.value)}>{options.map((o) => <option key={o.value} value={o.value} disabled={o.disabled}>{o.label}</option>)}</select></label>;
+// One option is not a choice, so it gets no menu; the line above the figures names it. `partial` keeps the menu in place
+// while the full list is still loading.
+function Choice({ label, value, options, onChange, partial = false, className = '' }) {
+  if (options.length < 2 && !partial) return null;
+  return <label className={className || undefined}>{label}<select value={value} title={options.find((o) => o.value === value)?.label} onChange={(e) => onChange(e.target.value)}>{options.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}</select></label>;
 }
-// The prices a food page leads with, each with its unit and date: what shoppers pay and what the trade pays, side by
-// side, since a store price and a wholesale carton are different prices on different dates.
-function HeadlinePrices({ leads }) {
-  return <KeyFigures heading="Latest prices" items={leads.flatMap((h) => {
-    const note = `${h.unit}, ${headlineDate(h)}${h.status === 'discontinued' ? ', discontinued' : h.status === 'paused' ? ', the last price published' : ''}`;
-    const value = h.slug ? <a href={`${url(h.slug)}?series=${h.seriesId}`}>{quote(h.price)}</a> : quote(h.price);
-    return [{ label: headlineName(h), title: `${h.product}, ${h.market}`, value, note }, h.per && { label: `${headlineName(h)} ${h.per.label}`, title: `The price ${h.unit} divided by what the package holds`, value: quote(h.per.price).replace(/ (low|high) only$/, ''), note: 'Package price divided by its content' }];
-  })} />;
-}
+const marketLabel = (s) => priceName(s).replace(/^US store price$/, 'US stores').replace(/ ad price$/, ' ads').replace(/ price$/, '');
 function Commodity({ page }) {
   // A link can ask for a particular series with ?series=<id>, as the grocery staples do for their store prices.
   const [requested] = useState(() => (typeof window === 'undefined' ? null : new URLSearchParams(window.location.search).get('series')));
   const initial = page.series.find((s) => s.id === requested) ?? page.series.find((s) => s.id === page.initialSeriesId);
-  const [market, setMarket] = useState(marketKey(initial)); const [pack, setPack] = useState(initial.package); const [seriesId, setSeriesId] = useState(initial.id);
-  const [range, setRange] = useState('365'); const [measure, setMeasure] = useState('change'); const [evidence, setEvidence] = useState(null); const [visible, setVisible] = useState(25); const [sort, setSort] = useState({ key: 'date', dir: 'desc' });
+  const [seriesId, setSeriesId] = useState(initial.id); const [showFilters, setShowFilters] = useState(false);
+  const [range, setRange] = useState('365'); const [measure, setMeasure] = useState('price'); const [evidence, setEvidence] = useState(null); const [visible, setVisible] = useState(25); const [sort, setSort] = useState({ key: 'date', dir: 'desc' });
   const [history, setHistory] = useState({ id: initial.id, rows: page.initialObservations, dimensions: page.initialDimensions, reportTitle: page.initialReportTitle, error: false });
   // The page ships only the products of the initial market; the full list arrives after first paint.
   const [allSeries, setAllSeries] = useState(page.series);
@@ -213,12 +206,17 @@ function Commodity({ page }) {
   // The requested series may sit in a market the page did not ship up front; select it once the full list arrives.
   useEffect(() => {
     if (!requested || seriesId === requested) return;
-    const wanted = allSeries.find((s) => s.id === requested);
-    if (!wanted) return;
-    setMarket(marketKey(wanted)); setPack(wanted.package); setSeriesId(wanted.id);
+    if (allSeries.some((s) => s.id === requested)) setSeriesId(requested);
   }, [allSeries, requested]);
-  const markets = page.markets ?? [...new Set(allSeries.map(marketKey))].sort();
-  const marketSeries = allSeries.filter((s) => marketKey(s) === market); const packs = [...new Set(marketSeries.map((s) => s.package))].sort(); const options = marketSeries.filter((s) => s.package === pack); const selected = options.find((s) => s.id === seriesId) ?? options[0];
+  // The selected product decides what every menu shows; each menu narrows the one after it.
+  const selected = allSeries.find((s) => s.id === seriesId) ?? initial;
+  const isMedian = selected.source_id === NATIONAL_SOURCE;
+  const partial = allSeries.length < page.seriesTotal;
+  const inMarket = allSeries.filter((s) => s.stage === selected.stage && s.market === selected.market);
+  const inOrigin = inMarket.filter((s) => s.origin === selected.origin);
+  const options = inOrigin.filter((s) => s.package === selected.package);
+  const choices = (pool, key, label) => [...new Map(pool.map((s) => [key(s), label(s)]))].map(([value, text]) => ({ value, label: text })).sort((a, b) => a.label.localeCompare(b.label));
+  const select = (pool) => { if (!pool.length) return; setSeriesId(closestSeries(pool, selected).id); setVisible(25); };
   useEffect(() => { if (history.id === selected.id) return; const controller = new AbortController(); fetch(seriesUrl(page.common, selected), { signal: controller.signal }).then((r) => { if (!r.ok) throw new Error(`HTTP ${r.status}`); return r.json(); }).then((file) => setHistory({ id: selected.id, rows: file.observations, dimensions: file.dimensions, reportTitle: file.report_title, error: false })).catch((error) => { if (error.name !== 'AbortError') setHistory({ id: selected.id, rows: [], dimensions: {}, reportTitle: null, error: true }); }); return () => controller.abort(); }, [selected.id, history.id]);
   const pending = history.id !== selected.id;
   // The national egg index reports one value per day rather than a low and a high; retail ads do too.
@@ -234,15 +232,13 @@ function Commodity({ page }) {
   const startDate = range === 'all' ? null : addDays(endDate, -Number(range));
   const filtered = pending ? [] : history.rows.filter((r) => !startDate || r.date >= startDate);
   const sorted = [...filtered].sort((a, b) => { const av = a[sort.key], bv = b[sort.key]; if (av == null) return bv == null ? 0 : 1; if (bv == null) return -1; return (typeof av === 'number' ? av - bv : String(av).localeCompare(String(bv))) * (sort.dir === 'asc' ? 1 : -1); });
-  function changeMarket(value) { const next = allSeries.find((s) => marketKey(s) === value); if (!next) return; setMarket(value); setPack(next.package); setSeriesId(next.id); setVisible(25); }
-  function changePack(value) { setPack(value); setSeriesId(marketSeries.find((s) => s.package === value).id); setVisible(25); }
   const columns = [
     { key: 'date', header: 'Report date', sortable: true, render: (r) => dateLabel(r.date) },
-    ...(retail ? [{ key: 'advertised_average', header: selected.stage === 'Retail promotion' ? 'Advertised average' : 'Average', sortable: true, align: 'right', render: (r) => (r.ambiguous ? 'Conflicting records' : money(r.advertised_average)) }] : [{ key: 'low', header: 'Low', sortable: true, align: 'right', render: (r) => (r.ambiguous ? 'Conflicting records' : money(r.low)) },
+    ...(retail ? [{ key: 'advertised_average', header: selected.stage === 'Retail promotion' ? 'Advertised average' : isMedian ? 'Median' : 'Average', sortable: true, align: 'right', render: (r) => (r.ambiguous ? 'Conflicting records' : money(r.advertised_average)) }] : [{ key: 'low', header: 'Low', sortable: true, align: 'right', render: (r) => (r.ambiguous ? 'Conflicting records' : money(r.low)) },
     { key: 'high', header: 'High', sortable: true, align: 'right', render: (r) => (r.ambiguous ? '' : money(r.high)) }]),
-    { key: 'mostly_low', header: 'Most sales', align: 'right', hideBelow: 'sm', render: (r) => (r.mostly_low === null && r.mostly_high === null ? '' : [r.mostly_low, r.mostly_high].filter((v) => v !== null).map(money).join(' to ')) },
+    ...(isMedian ? [{ key: 'cities', header: 'Cities', align: 'right', render: (r) => r.cities }] : [{ key: 'mostly_low', header: 'Most sales', align: 'right', hideBelow: 'sm', render: (r) => (r.mostly_low === null && r.mostly_high === null ? '' : [r.mostly_low, r.mostly_high].filter((v) => v !== null).map(money).join(' to ')) },
     { key: 'comment', header: 'Note', hideBelow: 'md', render: (r) => [r.suspect && 'Likely misprint in the source, left out of the figures and chart', r.comment].filter(Boolean).join('. ') },
-    { key: 'source', header: 'Source', render: (r) => <button className="text-button" onClick={() => setEvidence(r)} aria-label={`View the source record for ${dateLabel(r.date)}`}>View</button> },
+    { key: 'source', header: 'Source', render: (r) => <button className="text-button" onClick={() => setEvidence(r)} aria-label={`View the source record for ${dateLabel(r.date)}`}>View</button> }]),
   ];
   const unit = unitLabel(selected.package, selected.sold);
   const inflation = (() => {
@@ -255,36 +251,49 @@ function Commodity({ page }) {
     const base = midpoint(rows[0]), c0 = at(rows[0].date);
     return rows.map((r) => [r.date, Number(((base * at(r.date)) / c0).toFixed(3))]);
   })();
-  const leads = [page.headlines.store, page.headlines.trade, page.headlines.ad].filter(Boolean);
+  const gap = pending ? null : gapNote(history.rows, startDate, endDate, monthly);
+  const per = perUnit({ ...selected, dimensions: history.dimensions });
+  const each = summary && perUnitQuote(summary.latest, per);
+  const isCurrent = priceStatus(selected.source_id, selected.lastDate, page.common.lastDate) === 'current';
+  // One price under the title: the one the page opens on, or the national store price where this page has it, otherwise
+  // every price there is.
+  const { store: storeLead, trade, ad } = page.headlines;
+  const leads = page.prices ? page.prices.slice(0, 1) : storeLead && !storeLead.slug ? [storeLead] : [storeLead, trade, ad].filter(Boolean);
+  // The tables under the chart open a price in the figures and the chart above them.
+  const open = (id) => { setSeriesId(id); setVisible(25); document.getElementById('selected-price')?.scrollIntoView({ block: 'start' }); };
   return <>
-    <div className="hero detail-hero"><div><h1 className="dk-h1">{page.title}</h1><p className="lede">{leads.length ? leads.map(headlineSentence).join(' ') : `USDA has listed ${page.summary.name.toLowerCase()} without giving a price.`}</p><p className="dk-hint">{number(page.summary.seriesCount)} {page.summary.seriesCount === 1 ? 'product' : 'products'} in {page.summary.markets} {page.summary.markets === 1 ? 'market' : 'markets'}, {dateLabel(page.summary.firstDate)} to {dateLabel(page.summary.lastDate)}.</p></div></div>
-    {leads.length > 0 && <HeadlinePrices leads={leads} />}
-    <div className="filters">
-      <Choice label="Market" value={market} options={markets.map((m) => ({ value: m, label: m, disabled: allSeries.length < page.seriesTotal && !allSeries.some((s) => marketKey(s) === m) }))} onChange={changeMarket} />
-      <Choice label="Package" value={pack} options={packs.map((p) => ({ value: p, label: p }))} onChange={changePack} />
-      <Choice className="product-select" label="Product" value={selected.id} options={options.map((s) => ({ value: s.id, label: `${s.product}${s.origin ? `, ${s.origin}` : ''}${s.lastDate !== page.common.lastDate ? ` (last quoted ${dateLabel(s.lastDate)})` : ''}` }))} onChange={(v) => { setSeriesId(v); setVisible(25); }} />
-    </div>
-    {/* One row of figures above the chart card: where the price is, how it moved, and its range over the year. */}
-    {summary && <KeyFigures heading="Selected product" context={`${selected.product}${selected.origin ? `, ${selected.origin}` : ''}, ${unit}.`} items={[
-      { label: 'Latest', value: quote(summary.latest), note: dateLabel(summary.latest.date) },
-      { label: '4-week change', value: summary.monthAgo ? <ChangeTag value={summary.monthChange} /> : '–', note: summary.monthAgo ? `From ${quote(summary.monthAgo)}` : 'No quote to compare' },
-      { label: 'Year change', value: summary.yearAgo ? <ChangeTag value={summary.yearChange} /> : '–', note: summary.yearAgo ? `From ${quote(summary.yearAgo)}` : 'No quote to compare' },
-      summary.yearLow && summary.yearHigh && { label: '12-month range', value: `${money(summary.yearLow.low ?? summary.yearLow.high ?? summary.yearLow.advertised_average)} to ${money(summary.yearHigh.high ?? summary.yearHigh.low ?? summary.yearHigh.advertised_average)}`, note: 'Lowest and highest quote' },
-    ]} />}
+    <div className="hero detail-hero"><div><h1 className="dk-h1">{page.title}</h1><p className="lede">{leads.length ? leads.map((h, i) => <React.Fragment key={h.seriesId}>{i > 0 && ' '}{h.slug ? <a href={`${url(h.slug)}?series=${h.seriesId}`}>{headlineSentence(h)}</a> : headlineSentence(h)}</React.Fragment>) : `USDA has listed ${page.summary.name.toLowerCase()} without giving a price.`}</p></div></div>
+    {/* The menus pick the product; the heading, the figures and the chart below all follow it. */}
+    {page.seriesTotal > 1 && <div className="product-filters">
+      <button type="button" className="dk-btn product-filters__toggle" aria-expanded={showFilters} aria-controls="product-filters" onClick={() => setShowFilters((o) => !o)}>Change market or product</button>
+      <div id="product-filters" className={`filters${showFilters ? ' filters--open' : ''}`}>
+        <Choice label="Market" value={priceName(selected)} partial={partial} options={choices(allSeries, priceName, marketLabel)} onChange={(v) => select(allSeries.filter((s) => priceName(s) === v))} />
+        <Choice label="Origin" partial={partial && Boolean(selected.origin)} value={selected.origin ?? ''} options={choices(inMarket, (s) => s.origin ?? '', (s) => s.origin || 'Not stated')} onChange={(v) => select(inMarket.filter((s) => (s.origin ?? '') === v))} />
+        <Choice label="Package" value={selected.package} options={choices(inOrigin, (s) => s.package, (s) => s.package)} onChange={(v) => select(inOrigin.filter((s) => s.package === v))} />
+        <Choice className="product-select" label="Product" value={selected.id} options={options.map((s) => ({ value: s.id, label: `${s.product}${priceStatus(s.source_id, s.lastDate, page.common.lastDate) !== 'current' ? ` (last quoted ${dateLabel(s.lastDate)})` : ''}` }))} onChange={(v) => { setSeriesId(v); setVisible(25); }} />
+      </div>
+    </div>}
+    {/* One row of figures above the chart card: where the price is, how it moved, and its range over the year. The row keeps
+        its place while another product loads. */}
+    <div id="selected-price">{(pending || summary) && <KeyFigures heading={priceName(selected)} context={`${isMedian && summary ? `Median of ${summary.latest.cities} cities: ` : ''}${[selected.product, selected.origin, unit].filter(Boolean).join(', ')}.`} items={[
+      { label: `${isCurrent ? 'Latest' : 'Last'} price${summary ? `, ${monthly ? monthLabel(summary.latest.date) : dateLabel(summary.latest.date)}` : ''}`, value: summary ? quoteShort(summary.latest) : '–', note: summary && (each ? `${quote(each).replace(/ (low|high) only$/, '')} ${perUnitLabel(per)}` : unit) },
+      { label: selected?.stage === 'Store price' ? 'Month change' : '4-week change', value: summary?.monthAgo ? <ChangeTag value={summary.monthChange} /> : '–', note: summary && (summary.monthAgo ? `From ${quoteShort(summary.monthAgo)}` : 'No price to compare') },
+      { label: 'Year change', value: summary?.yearAgo ? <ChangeTag value={summary.yearChange} /> : '–', note: summary && (summary.yearAgo ? `From ${quoteShort(summary.yearAgo)}` : 'No price to compare') },
+      { label: '12-month range', value: summary?.yearLow && summary.yearHigh ? quoteShort({ low: summary.yearLow.low ?? summary.yearLow.high ?? summary.yearLow.advertised_average, high: summary.yearHigh.high ?? summary.yearHigh.low ?? summary.yearHigh.advertised_average, advertised_average: null }) : '–', note: summary && 'Lowest and highest' },
+    ]} />}</div>
     <ChartCard
       id="chart-title"
       title="Price history"
-      description={`${shortMarket(selected.market, selected.stage)}, ${unit}.${selected.lastDate !== page.common.lastDate ? ' Not in the newest report.' : ''}`}
-      date={`Up to and including ${dateLabel(selected.lastDate)}`}
+      date={`Up to and including ${monthly ? monthLabel(selected.lastDate) : dateLabel(selected.lastDate)}`}
       tabs={[
         { label: 'Chart', content: <>
           <div className="chart-filters">
             <FilterSelect value={range} options={monthly ? MONTHLY_RANGES : RANGES} onChange={(v) => { setRange(v); setVisible(25); }} />
             <FilterSelect label="Show as" value={measure} options={MEASURES} onChange={setMeasure} />
           </div>
-          <div className="chart-legend" aria-hidden="true"><span className="chart-legend__item"><span className="chart-legend__swatch" />Middle of the quoted range</span><span className="chart-legend__item"><span className="chart-legend__swatch chart-legend__swatch--gap" />No quotes</span>{inflation && <span className="chart-legend__item"><span className="chart-legend__swatch chart-legend__swatch--inflation" />With inflation</span>}</div>
+          <div className="chart-legend" aria-hidden="true"><span className="chart-legend__item"><span className="chart-legend__swatch" />{isMedian ? 'Median price' : retail ? 'Average price' : 'Middle of the quoted range'}</span>{gap && <span className="chart-legend__item"><span className="chart-legend__swatch chart-legend__swatch--gap" />No quotes</span>}{inflation && <span className="chart-legend__item"><span className="chart-legend__swatch chart-legend__swatch--inflation" />With inflation</span>}</div>
           {pending ? <div className="chart-loading" role="status">Loading price history…<div className="skeleton-chart" aria-hidden="true" /></div> : history.error ? <div role="alert" className="chart-empty">Price history could not be loaded. <button className="text-button" onClick={() => setHistory({ id: '', rows: [], dimensions: {}, error: false })}>Retry</button></div> : <PriceChart rows={filtered} startDate={startDate ?? filtered[0]?.date} endDate={endDate} unit={unit} yTitle={`Price, ${unit}`} measure={measure} inflation={inflation} />}
-          {!pending && gapNote(history.rows, startDate, endDate, monthly) && <p className="chart-gap-note">{gapNote(history.rows, startDate, endDate, monthly)}</p>}
+          {gap && <p className="chart-gap-note">{gap}</p>}
         </> },
         { label: 'Tabular data', short: 'Tabular', content: <>
           <p className="dk-hint table-intro">{pending ? 'Loading' : `${number(filtered.length)} reports in this period, ${unit}.`}</p>
@@ -292,16 +301,43 @@ function Commodity({ page }) {
           {sorted.length > visible && <div className="table-more"><Button onClick={() => setVisible((n) => n + 50)}>Show more</Button><span className="dk-hint">Showing {visible} of {number(sorted.length)}</span></div>}
         </> },
         { label: 'Download', content: <>
-          <p className="download-intro">Every report for {page.summary.name.toLowerCase()} in this dataset, all markets and products, as a gzipped CSV.</p>
+          <p className="download-intro">Every report for {page.summary.name.toLowerCase()} in this dataset, {dateLabel(page.summary.firstDate)} to {dateLabel(page.summary.lastDate)}: {number(page.summary.seriesCount)} {page.summary.seriesCount === 1 ? 'product' : 'products'} in {page.summary.markets} {page.summary.markets === 1 ? 'market' : 'markets'}, as a gzipped CSV.</p>
           <Download slug={page.summary.slug} common={page.common} />
         </> },
       ]}
       footer={<p className="chart-note">Source: <a href={sourceLink(selected.source_id).href} target="_blank" rel="noreferrer">{sourceLink(selected.source_id).name}</a>.</p>}
     />
+    {page.prices?.length > 1 && <PriceKinds prices={page.prices} onOpen={open} />}
+    {page.cities && <CityPrices cities={page.cities} median={page.headlines.trade} medianChange={page.prices.at(-1).yearChange} onOpen={open} />}
     {page.comparison && <ComparisonCard comparison={page.comparison} />}
     <NewsSection items={page.news} common={page.common} slug={page.summary.slug} />
     {evidence && <EvidenceDialog row={evidence} series={{ ...selected, commodity: selected.commodity ?? page.summary.name, dimensions: history.dimensions ?? {}, reportTitle: history.reportTitle }} onClose={() => setEvidence(null)} />}
   </>;
+}
+const changeCell = (v) => (v === null || v === undefined ? '–' : <ChangeTag value={v} size="small" />);
+// What shoppers pay, what supermarkets advertise and what wholesalers pay for the food, each with its own date.
+function PriceKinds({ prices, onOpen }) {
+  return <Section title="Store, ad and wholesale prices">
+    <DataTable plain rows={prices} rowKey={(h) => h.kind} columns={[
+      { key: 'name', header: 'Price', render: (h) => <><button className="text-button" onClick={() => onOpen(h.seriesId)}>{priceName(h)}</button><span className="cell-note">{h.product}{h.per && `, ${h.unit.replace(/^per /, '')}`}</span></> },
+      { key: 'price', header: 'Latest', align: 'right', render: (h) => <>{quoteShort(h.per?.price ?? h.price)}<span className="cell-note">{h.per?.label ?? h.unit}</span></> },
+      { key: 'year', header: 'Year change', align: 'right', render: (h) => changeCell(h.yearChange) },
+      { key: 'date', header: 'Date', align: 'right', hideBelow: 'sm', render: headlineDate },
+    ]} />
+  </Section>;
+}
+// The cities behind the median, so a reader can check it and see how far their market is from the middle.
+function CityPrices({ cities, median, medianChange, onOpen }) {
+  const rows = [{ city: `Median of ${cities.rows.length} cities`, price: median.price.advertised_average, date: median.date, yearChange: medianChange, seriesId: median.seriesId }, ...cities.rows];
+  return <Section title="Wholesale prices by city" hint={`${cities.product}, ${median.unit}.`}>
+    <DataTable plain rows={rows} rowKey={(r) => r.city} columns={[
+      { key: 'city', header: 'City', render: (r) => <button className="text-button" onClick={() => onOpen(r.seriesId)}>{r.city}</button> },
+      { key: 'price', header: 'Price', align: 'right', render: (r) => money(r.price) },
+      ...(median.per ? [{ key: 'per', header: median.per.label.replace(/^./, (c) => c.toUpperCase()), align: 'right', render: (r) => money(r.price / median.per.count) }] : []),
+      { key: 'year', header: 'Year change', align: 'right', render: (r) => changeCell(r.yearChange) },
+      { key: 'date', header: 'Date', align: 'right', hideBelow: 'sm', render: (r) => dateLabel(r.date) },
+    ]} />
+  </Section>;
 }
 // What shoppers paid against what wholesalers were paid, monthly, on one chart. The card has a fixed id so other
 // pages and posts can link straight to it.
@@ -690,7 +726,7 @@ function ShrinkInsight({ page }) {
 // ── Thanksgiving: what a frozen turkey costs wholesale against what grocery ads sell it for, week by week, then the
 // foods on a Thanksgiving table in this week's ads against the same week before Thanksgiving last year.
 const AD_REPORTS = [['https://mymarketnews.ams.usda.gov/viewReport/2867', 'turkey'], ['https://mymarketnews.ams.usda.gov/viewReport/2868', 'pork'], ['https://mymarketnews.ams.usda.gov/viewReport/3324', 'fruit and vegetables']];
-const perUnit = (v) => (v < 1 ? `${Math.round(v * 100)}¢` : `$${v.toFixed(2)}`);
+const pieceMoney = (v) => (v < 1 ? `${Math.round(v * 100)}¢` : `$${v.toFixed(2)}`);
 const longDay = (d) => new Date(d).toLocaleDateString('en-US', { month: 'long', day: 'numeric', timeZone: 'UTC' });
 const listWords = (items) => (items.length < 2 ? items.join('') : `${items.slice(0, -1).join(', ')} and ${items.at(-1)}`);
 function TurkeyInsight({ page }) {
@@ -703,7 +739,7 @@ function TurkeyInsight({ page }) {
   const whenWords = weeksOut === 1 ? 'the week before' : `${(words[weeksOut] ?? String(weeksOut)).toLowerCase()} weeks before`;
   const fb = t.farmBureau;
   const matched = Math.abs(first.ad - first.wholesale) < 0.03;
-  const turkeyLede = `${words[weeksOut] ?? weeksOut} ${weeksOut === 1 ? 'week' : 'weeks'} before Thanksgiving, US grocery ads priced a frozen whole turkey at ${perUnit(now.ad)} a pound${same ? `, as in ${listWords(earlier.map((y) => y.year))}` : ''}. ${matched ? `In ${first.year} that matched the wholesale price of a frozen turkey hen. Now the hen costs ${perUnit(now.wholesale)} wholesale` : `A frozen turkey hen costs ${perUnit(now.wholesale)} wholesale, up from ${perUnit(first.wholesale)} in ${first.year}`}, so ads price the bird at ${Math.abs(now.ad / now.wholesale - 0.5) < 0.06 ? "about half that" : `${Math.round((now.ad / now.wholesale) * 100)}% of that`}.`;
+  const turkeyLede = `${words[weeksOut] ?? weeksOut} ${weeksOut === 1 ? 'week' : 'weeks'} before Thanksgiving, US grocery ads priced a frozen whole turkey at ${pieceMoney(now.ad)} a pound${same ? `, as in ${listWords(earlier.map((y) => y.year))}` : ''}. ${matched ? `In ${first.year} that matched the wholesale price of a frozen turkey hen. Now the hen costs ${pieceMoney(now.wholesale)} wholesale` : `A frozen turkey hen costs ${pieceMoney(now.wholesale)} wholesale, up from ${pieceMoney(first.wholesale)} in ${first.year}`}, so ads price the bird at ${Math.abs(now.ad / now.wholesale - 0.5) < 0.06 ? "about half that" : `${Math.round((now.ad / now.wholesale) * 100)}% of that`}.`;
   // The lede is the Farm Bureau's answer; our own grocery data is offered as comparison, not as a second headline.
   const bird = fb?.items?.find((i) => i.key === 'turkey');
   const lede = fb && bird

@@ -1,6 +1,7 @@
 import { withGaps } from '../src/chartSetup.mjs';
 import { expect, test } from 'bun:test';
-import { autoFamily, download, fileUrl, pageFiles, shortMarket, dateLabel, familyFor, findingSentence, gapNote, groupSeries, markonTitle, newsFamilies, slugify, titleCase, usdaNews, longestGap, nearest, pageKey, pctChange, pctLabel, quote, summarize, unitLabel, yearEarlier } from '../src/model.mjs';
+import { closestSeries, autoFamily, download, fileUrl, pageFiles, shortMarket, dateLabel, familyFor, findingSentence, gapNote, groupSeries, markonTitle, newsFamilies, slugify, titleCase, usdaNews, longestGap, nearest, pageKey, pctChange, pctLabel, quote, summarize, unitLabel, yearEarlier } from '../src/model.mjs';
+import { stepMode } from '../src/chartSetup.mjs';
 const row = { id: 'a', series_id: 'red-25lb', date: '2026-09-18', commodity: 'Onions, Dry', market: 'Market', market_stage: 'Shipping Point', package: '25 lb sacks', low: 9, high: 11, mostly_low: null, mostly_high: null, advertised_average: null, comment: null, dimensions: { organic: 'N', var: 'RED' } };
 test('formats dates and quotes as day month year and "to" ranges without locale data', () => {
   expect(dateLabel('2026-09-18')).toBe('18 Sep 2026');
@@ -138,4 +139,19 @@ test('a published page resolves its data files through its index, a local one by
   expect(pageFiles({ kind: 'insight', slug: 'halloween-candy', downloads: ['halloween-candy', 'candy-costs'] })).toEqual(['commodities.json', 'og-halloween-candy.png', 'downloads/halloween-candy.csv.gz', 'downloads/candy-costs.csv.gz']);
   expect(fileUrl({ files: { 'cpi.json': 'https://cdn/x/cpi.json' } }, 'cpi.json')).toBe('https://cdn/x/cpi.json');
   expect(fileUrl(undefined, download('eggs'))).toBe('/food-prices/data/downloads/eggs.csv.gz');
+});
+test('picking another market keeps the product being read, unless it is no longer quoted there', () => {
+  const at = (id, product, pack, lastDate, origin = 'Florida') => ({ id, product, package: pack, origin, lastDate });
+  const current = at('x', 'Mature greens', '25 lb cartons', '2026-12-23');
+  expect(closestSeries([at('a', 'Cherry', '10 lb flats', '2026-12-23'), at('b', 'Mature greens', '25 lb cartons', '2026-12-22')], current).id).toBe('b');
+  expect(closestSeries([at('a', 'Cherry', '10 lb flats', '2026-12-23'), at('b', 'Mature greens', '25 lb cartons', '2025-12-22')], current).id).toBe('a');
+  expect(closestSeries([at('a', 'Cherry', '10 lb flats', '2026-12-23'), at('b', 'Roma', '10 lb flats', '2026-12-23')], current).id).toBe('a');
+});
+test('a monthly store price makes no market news', () => {
+  const month = (date) => ({ source_id: 'bls-ap', market_stage: 'Retail - Consumer', market: 'U.S. city average', commodity: 'Bread', date, dimensions: {}, evidence: {} });
+  expect(usdaNews(['2026-09-30', '2026-10-31', '2026-11-30'].map(month), { slug: 'bread', name: 'Bread' }, '2026-09-01', () => 'u')).toEqual([]);
+});
+test('a quote holds until the next report; an average covers the time up to its date', () => {
+  expect(stepMode([{ low: 80, high: 82, advertised_average: null }])).toBe('before');
+  expect(stepMode([{ low: null, high: null, advertised_average: 1.88 }])).toBe('after');
 });

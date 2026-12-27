@@ -1,5 +1,5 @@
 import React, { useEffect, useRef } from 'react';
-import { AXIS_INK, BASELINE, Chart, DAY, INK, LABEL_INK, MONTHS, PAPER, RULE, dayLabel, money, withGaps } from './chartSetup.mjs';
+import { AXIS_INK, BASELINE, Chart, DAY, INK, LABEL_INK, MONTHS, PAPER, RULE, dayLabel, money, stepMode, withGaps } from './chartSetup.mjs';
 import { dateLabel, gapThreshold, midpoint, priced, weekly } from './model.mjs';
 
 // The panel version of the same line: one step per week, no axis, no previous year. Two numbers state this
@@ -47,7 +47,7 @@ export default function BandChart({ rows, startDate, endDate, name, height = 120
           borderWidth: 1.5,
           // A step carries the value of the week that opened it, as on the detail chart; 'before' drew every
           // change one week early.
-          stepped: 'after',
+          stepped: stepMode(rows),
           pointRadius: (c) => (c.dataIndex === c.dataset.data.length - 1 ? 2.5 : 0),
           pointHoverRadius: 3.5,
           pointHitRadius: 12,

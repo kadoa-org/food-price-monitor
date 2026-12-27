@@ -118,7 +118,7 @@ export const reports = {
   'ers-wholesale': { name: 'USDA ERS wholesale prices', stage: 'Terminal', cadence: 'Monthly' },
 };
 // Where a price comes from, by publisher: BLS and ERS prices are not USDA Market News quotes.
-export const sourceLink = (id) => (id === 'bls-ap' ? { name: 'US Bureau of Labor Statistics, average prices', href: 'https://www.bls.gov/cpi/factsheets/average-prices.htm' } : id === 'ers-wholesale' ? { name: 'USDA Economic Research Service, wholesale prices', href: 'https://www.ers.usda.gov/data-products/livestock-and-meat-domestic-data' } : { name: `USDA Market News, ${reports[id]?.name ?? id}`, href: `https://mymarketnews.ams.usda.gov/viewReport/${id.replace('usda-', '')}` });
+export const sourceLink = (id) => (id === 'usda-terminal' ? { name: 'USDA Market News, terminal market reports', href: 'https://mymarketnews.ams.usda.gov/' } : id === 'bls-ap' ? { name: 'US Bureau of Labor Statistics, average prices', href: 'https://www.bls.gov/cpi/factsheets/average-prices.htm' } : id === 'ers-wholesale' ? { name: 'USDA Economic Research Service, wholesale prices', href: 'https://www.ers.usda.gov/data-products/livestock-and-meat-domestic-data' } : { name: `USDA Market News, ${reports[id]?.name ?? id}`, href: `https://mymarketnews.ams.usda.gov/viewReport/${id.replace('usda-', '')}` });
 export const RETAIL = 'Retail - Specialty Crops';
 export const RETAIL_STAGES = new Set(['Retail - Specialty Crops', 'Retail - Livestock/Poultry/Egg']);
 export const STORE = 'Retail - Consumer';
@@ -223,6 +223,13 @@ export function groupSeries(rows, plain) {
   }).sort((a, b) => b.lastDate.localeCompare(a.lastDate) || b.count - a.count || a.id.localeCompare(b.id));
 }
 export const marketKey = (s) => `${s.stage}: ${s.market}${s.origin ? ', ' + s.origin : ''}`;
+// The product to show after a reader picks another market, origin or package: the one most like the product they were
+// reading, and quoted lately. `pool` is ordered newest and most quoted first, which settles a tie.
+export function closestSeries(pool, current) {
+  const newest = pool.reduce((d, s) => (s.lastDate > d ? s.lastDate : d), '');
+  const score = (s) => (s.lastDate >= addDays(newest, -14) ? 8 : 0) + (s.product === current.product ? 4 : 0) + (s.package === current.package ? 2 : 0) + (s.origin === current.origin ? 1 : 0);
+  return pool.reduce((best, s) => (score(s) > score(best) ? s : best), pool[0]);
+}
 // Nearest priced observation to a target date, within a tolerance. Weekly retail needs a wider window than daily reports.
 export function nearest(observations, target, tolerance) {
   let best = null;
@@ -334,7 +341,8 @@ export function usdaNews(rows, family, cutoff, sourceUrl) {
   // in `district` is where the produce came from, not a reporting place. Shipping point reports are written per
   // growing district, so there the district is the place.
   const placeOf = (r) => (r.market_stage === 'Terminal' ? '' : (r.dimensions.district ?? ''));
-  const groups = Map.groupBy(rows.filter((r) => !isRetail(r.market_stage)), (r) => `${r.source_id}|${r.market}|${placeOf(r)}|${r.commodity}`);
+  // Monthly averages from BLS and ERS are not market reports: a month between two of them is not a season starting.
+  const groups = Map.groupBy(rows.filter((r) => !isRetail(r.market_stage) && !/^(bls|ers)-/.test(r.source_id)), (r) => `${r.source_id}|${r.market}|${placeOf(r)}|${r.commodity}`);
   const items = [];
   for (const [key, list] of groups) {
     const byDate = Map.groupBy(list, (r) => r.date);

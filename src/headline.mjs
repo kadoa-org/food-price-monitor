@@ -156,18 +156,22 @@ const place = (h) => h.market.replace(/ FOB SC$/, '').replace(/ \((FR|FE)\)/, ''
 const lower = (v) => v.replace(/^[A-Z](?=[a-z])/, (c) => c.toLowerCase());
 const isMonthly = (h) => /^(bls|ers)-/.test(h.source_id);
 export const headlineDate = (h) => (isMonthly(h) ? monthLabel(h.date) : dateLabel(h.date));
-export const headlineName = (h) => (h.kind === 'store' ? 'Store price' : h.kind === 'ad' ? 'Grocery ad price' : h.stage === 'Shipping point' ? 'Shipping point price' : 'Wholesale price');
-// "$65.00 to $68.00 per 25 lb carton loose, $2.60 to $2.72 per lb"
-export const headlinePrice = (h) => `${plain(h.price)} ${h.unit}${h.per ? `, or ${plain(h.per.price)} ${h.per.label}` : ''}`;
-// The sentence a page opens with, one per headline price.
+// What a price is, in words: "US store price", "Boston wholesale price". The line under the title, the market menu and the
+// heading of the figures all use it, so a reader can match one to the other.
+export function priceName({ stage, market }) {
+  if (stage === 'Store price') return 'US store price';
+  if (stage === 'Retail promotion') return market === 'National' ? 'US grocery ad price' : `${market} grocery ad price`;
+  return `${place({ market })} ${stage.toLowerCase()} price`;
+}
+// The line a page opens with, one short sentence per headline price: per pound or piece where the package says how much
+// it holds, otherwise per package. The product's grade and size stand with the figures below, not here.
 export function headlineSentence(h) {
-  const price = headlinePrice(h), when = headlineDate(h), product = isMonthly(h) ? lower(h.product) : h.product;
-  if (h.status !== 'current') return h.kind === 'store'
-    ? `BLS last published a store price for ${when}: ${price} (${product}). ${h.status === 'discontinued' ? 'It has been discontinued.' : 'It has not published one since.'}`
-    : `USDA last quoted it on ${when}: ${price} in ${place(h)} (${product}). ${h.status === 'discontinued' ? 'There has been no quote for more than a year.' : 'It may be out of season.'}`;
-  if (h.kind === 'store') return `The average US store price was ${price} in ${when} (${product}).`;
-  if (h.kind === 'ad') return `US supermarkets advertised it at ${price} on average in the week to ${when} (${product}).`;
-  return h.market === 'National' ? `The national wholesale price was ${price} on ${when} (${product}).` : `At ${h.stage === 'Shipping point' ? 'the shipping point' : 'wholesale'} in ${place(h)} it was ${price} on ${when} (${product}).`;
+  const price = h.per ? `${plain(h.per.price)} ${h.per.label}` : `${plain(h.price)} ${h.unit}`;
+  const when = h.kind === 'ad' ? `in the week to ${headlineDate(h)}` : `${isMonthly(h) ? 'in' : 'on'} ${headlineDate(h)}`;
+  const name = priceName(h);
+  if (h.status === 'current') return `${name}: ${price} ${when}.`;
+  const note = h.status === 'discontinued' ? ' No longer published.' : isMonthly(h) || h.kind === 'ad' ? '' : ' It may be out of season.';
+  return `Last ${/^US /.test(name) ? name : name.replace(/^National/, 'national')}: ${price} ${when}.${note}`;
 }
 
 const titleWords = (v) => v.replace(/(^|[\s-])([a-z])/g, (m, a, b) => a + b.toUpperCase()).replace(/\b(And|Of|For|In)\b/g, (w) => w.toLowerCase());
@@ -183,13 +187,14 @@ export function headlineTitle(name, { trade, store, ad }) {
   const where = t?.stage === 'Shipping point' ? 'at Farms' : 'Wholesale';
   // "Today" stands only beside a price of the day; the store price is a monthly average and carries its month.
   const month = s && monthLabel(s.date).split(' ')[0];
+  // The price shoppers pay comes first, as on the page, and the wholesale price second.
+  const wholesale = tp && [t.today && ` ${where} Today`, ` ${where}`].filter(Boolean).flatMap((w) => [`${tp.figure}${tp.unit}${w}`, (sp ?? ap)?.unit === tp.unit && `${tp.figure}${w}`]).filter(Boolean);
   if (s && t) return fits([
-    `${n} Prices${today}: ${tp.figure}${tp.unit} ${where}, ${sp.figure}${sp.unit} in Stores (${month})`,
-    sp.unit === tp.unit && `${n} Prices${today}: ${tp.figure} ${where}, ${sp.figure}${sp.unit} in Stores (${month})`,
-    sp.unit === tp.unit && `${n} Prices${today}: ${tp.figure}${tp.unit} ${where}, ${sp.figure} Stores (${month})`,
-    `${n} Prices: ${sp.figure}${sp.unit} in Stores (${month}), ${tp.figure}${tp.unit} ${where}`,
+    ...wholesale.map((w) => `${n} Prices: ${sp.figure}${sp.unit} in Stores (${month}), ${w}`),
+    ...wholesale.map((w) => `${n} Prices: ${sp.figure}${sp.unit} in Stores, ${w}`),
     `${n} Prices: ${sp.figure}${sp.unit} in US Stores, ${headlineDate(s)}`, `${n} Prices`], 60);
   if (s && a) return fits([`${n} Prices: ${sp.figure}${sp.unit} in Stores, ${ap.figure}${ap.unit} in Ads`, `${n} Prices: ${sp.figure}${sp.unit} in Stores`, `${n} Prices`], 60);
+  if (a && t) return fits([...wholesale.map((w) => `${n} Prices: ${ap.figure}${ap.unit} in Grocery Ads, ${w}`), ...wholesale.map((w) => `${n} Prices: ${ap.figure}${ap.unit} in Ads, ${w}`), `${n} Prices: ${ap.figure}${ap.unit} in Grocery Ads`, `${n} Prices`], 60);
   if (s) return fits([`${n} Prices: ${sp.figure}${sp.unit} in US Stores, ${headlineDate(s)}`, `${n} Prices: ${sp.figure}${sp.unit}, ${headlineDate(s)}`, `${n} Prices`], 60);
   if (t) return fits([`${n} Prices${today}: ${tp.figure}${tp.unit} ${where}, ${headlineDate(t)}`, `${n} Prices${today}: ${tp.figure}${tp.unit} ${where}`, `${n} Prices${today}: ${tp.figure} ${where}`, `${n} Prices${today}`], 60);
   if (a) return fits([`${n} Prices: ${ap.figure}${ap.unit} in US Grocery Ads, ${headlineDate(a)}`, `${n} Prices: ${ap.figure}${ap.unit} in Grocery Ads`, `${n} Prices`], 60);
@@ -198,13 +203,13 @@ export function headlineTitle(name, { trade, store, ad }) {
 }
 // Descriptions state each price with its place and date, in 155 characters.
 export function headlineDescription(name, { trade, store, ad }) {
-  const parts = [store, trade, ad].filter(Boolean).sort((a, b) => Number(b.status === 'current') - Number(a.status === 'current'));
+  const parts = [store, ad, trade].filter(Boolean).sort((a, b) => Number(b.status === 'current') - Number(a.status === 'current'));
   if (!parts.length) return `${name} prices: USDA has listed this item without a price. Report dates and markets.`;
   // The product a price is for, unless it only repeats the food's name.
   const named = (h) => (h.product.toLowerCase().includes(name.toLowerCase()) && h.product.length <= name.length + 2 ? '' : ` for ${isMonthly(h) ? lower(h.product) : h.product}`);
   const text = (h, full, product) => {
     const price = `${plain(h.price)} ${h.unit}`, each = h.per ? ` (${plain(h.per.price)} ${h.per.label})` : '';
-    const where = h.kind === 'store' ? 'in US stores' : h.kind === 'ad' ? 'in US grocery ads' : `${h.stage === 'Shipping point' ? 'at shipping point' : 'wholesale'}${h.market === 'National' ? '' : `, ${place(h)}`}`;
+    const where = h.kind === 'store' ? 'in US stores' : h.kind === 'ad' ? 'in US grocery ads' : `${h.stage === 'Shipping point' ? 'at shipping point' : 'wholesale'}${h.market === 'National' ? '' : h.market === 'US' ? ', median of US cities' : `, ${place(h)}`}`;
     return `${h.status === 'current' ? '' : 'last price '}${full ? price + each : h.per ? `${plain(h.per.price)} ${h.per.label}` : price}${product ? named(h) : ''} ${where}, ${headlineDate(h)}`;
   };
   const tail = [' Price history chart and free CSV.', ' Chart and free CSV.', ''];

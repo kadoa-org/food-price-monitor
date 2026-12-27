@@ -12,7 +12,7 @@ import { join, resolve } from 'node:path';
 import { createInterface } from 'node:readline';
 import { createGunzip } from 'node:zlib';
 import { isToday, perUnit, perUnitLabel, priceStatus } from '../src/headline.mjs';
-import { REDIRECTS, dateLabel, monthLabel, pageFiles, priced, quote, unitLabel } from '../src/model.mjs';
+import { REDIRECTS, dateLabel, monthLabel, pageFiles, priced, quote, quoteShort, unitLabel } from '../src/model.mjs';
 
 const AGENT = 'Kadoa datasets research bot';
 const root = resolve(import.meta.dirname, '..'), data = join(root, 'public/data');
@@ -41,7 +41,8 @@ for (const [from, to] of Object.entries(REDIRECTS)) {
 }
 
 // 2. Every headline price against the export: figure, date, unit, publisher, and what the page calls it.
-const headlines = pages.flatMap(({ route, page }) => (page.kind === 'commodity' ? Object.entries(page.headlines).filter(([, h]) => h).map(([kind, h]) => ({ path: route.path, page, kind, h })) : []));
+// A median across cities is worked out here, so it is checked by recomputing it; the city's quote behind it is checked instead.
+const headlines = pages.flatMap(({ route, page }) => (page.kind === 'commodity' ? Object.entries({ ...page.headlines, ...(page.cityQuote ? { [page.cityQuote.kind]: page.cityQuote } : {}) }).filter(([, h]) => h).map(([kind, h]) => ({ path: route.path, page, kind, h })) : []));
 const page = (kind) => pages.find((p) => p.page.kind === kind)?.page;
 const retail = page('retail')?.rows ?? [], featured = page('home')?.featured ?? [];
 const wanted = new Set([...headlines.map(({ h }) => h.seriesId), ...retail.map((r) => r.id), ...featured.map((f) => f.benchmark.id)]), rows = new Map();
@@ -50,6 +51,12 @@ for await (const line of createInterface({ input: createReadStream(join(dir, man
   if (id && wanted.has(id)) rows.set(id, [...(rows.get(id) ?? []), JSON.parse(line)]);
 }
 const same = (a, b) => (a ?? null) === (b ?? null);
+for (const { route, page } of pages.filter((p) => p.page.cities)) {
+  const { rows: cities, date } = page.cities, h = page.headlines.trade, sorted = cities.map((c) => c.price).sort((a, b) => a - b), m = sorted.length;
+  const middle = (sorted[Math.floor((m - 1) / 2)] + sorted[Math.floor(m / 2)]) / 2;
+  if (m < 3 || h.date !== date || Math.abs(h.price.advertised_average - middle) > 0.0051) bad(route.path, `median ${h.price.advertised_average} of ${date} is not the middle of ${sorted.join(', ')}`);
+  for (const c of cities) { const list = await load(`commodity/${page.summary.slug}.series.json`), s = list.find((x) => x.id === c.seriesId); if (!s?.market.startsWith(c.city) || s.package !== page.cities.package) bad(route.path, `${c.city} points to ${s?.market}, ${s?.package}`); }
+}
 const asOf = manifest.generatedAt.slice(0, 10);
 const STAGES = { trade: ['Terminal', 'Shipping Point', 'Point of Sale - Eggs', 'Point of Sale - Poultry'], ad: ['Retail - Specialty Crops', 'Retail - Livestock/Poultry/Egg'], store: ['Retail - Consumer'] };
 for (const { path, page, kind, h } of headlines) {
@@ -77,9 +84,9 @@ for (const { path, page: { summary }, kind, h } of headlines) {
 }
 // The other pages that quote prices: the overview, the list of foods and the grocery ads.
 const bySlug = new Map(pages.filter((p) => p.page.kind === 'commodity').map((p) => [p.page.summary.slug, p.page]));
-for (const f of featured) { const h = Object.values(bySlug.get(f.summary.slug)?.headlines ?? {}).find((x) => x?.seriesId === f.benchmark.id), l = f.benchmark.latest; if (!h || h.date !== l.date || !['low', 'high', 'advertised_average'].every((k) => same(h.price[k], l[k]))) bad('/', `${f.summary.name} differs from its own page`); }
+for (const f of featured) { const h = [...Object.values(bySlug.get(f.summary.slug)?.headlines ?? {}), bySlug.get(f.summary.slug)?.cityQuote].find((x) => x?.seriesId === f.benchmark.id), l = f.benchmark.latest; if (!h || h.date !== l.date || !['low', 'high', 'advertised_average'].every((k) => same(h.price[k], l[k]))) bad('/', `${f.summary.name} differs from its own page`); }
 for (const item of page('commodities')?.items ?? []) {
-  const lead = Object.values(bySlug.get(item.slug)?.headlines ?? {}).filter(Boolean), l = item.latest;
+  const lead = [...Object.values(bySlug.get(item.slug)?.headlines ?? {}), bySlug.get(item.slug)?.cityQuote].filter(Boolean), l = item.latest;
   if (lead.length && !lead.some((h) => h.date === l.date && h.source_id === item.source_id && h.status === item.status && ['low', 'high', 'advertised_average'].every((k) => same(h.price[k], l[k])))) bad('/commodities', `${item.name} differs from its own page`);
 }
 for (const r of retail) {
@@ -102,13 +109,17 @@ if (flag('pages')) {
     if (page.kind !== 'commodity') { if (/\btoday\b/i.test(`${title} ${description}`)) bad(route.path, 'says "today"'); continue; }
     const shown = Object.values(page.headlines).filter(Boolean);
     const lede = /<p class="lede">([\s\S]*?)<\/p>/.exec(html)[1];
-    for (const h of shown) {
-      const figure = quote(h.price).replace(/ (low|high) only$/, ''), when = /^(bls|ers)-/.test(h.source_id) ? monthLabel(h.date) : dateLabel(h.date);
-      const name = { store: 'store price', ad: 'advertised', trade: 'wholesale|shipping point|quoted' }[h.kind];
-      for (const [what, value] of [['price', figure], ['unit', h.unit], ['date', when]]) if (!text(lede).includes(value)) bad(route.path, `opening text lacks the ${h.kind} ${what} ${value}`);
+    // A page with its own store price, or with the price table, opens on one price; the others sit in the table or the menu.
+    const single = page.prices || (page.headlines.store && !page.headlines.store.slug), opening = single ? shown.filter((x) => x.seriesId === page.initialSeriesId) : shown;
+    if (single && opening.length !== 1) bad(route.path, 'does not open on one of its headline prices');
+    for (const h of opening) {
+      // The opening line gives the price per pound or piece where the package states it, the figures give the package price.
+      const figure = quote(h.per?.price ?? h.price).replace(/ (low|high) only$/, ''), when = /^(bls|ers)-/.test(h.source_id) ? monthLabel(h.date) : dateLabel(h.date);
+      const name = { store: 'store price', ad: 'ad price', trade: 'wholesale|shipping point|quoted' }[h.kind];
+      for (const [what, value] of [['price', figure], ['unit', h.per?.label ?? h.unit], ['date', when]]) if (!text(lede).includes(value)) bad(route.path, `opening text lacks the ${h.kind} ${what} ${value}`);
       if (!new RegExp(name, 'i').test(lede)) bad(route.path, `opening text does not say it is a ${h.kind} price`);
-      if (!body.includes(quote(h.price))) bad(route.path, `figures lack ${quote(h.price)}`);
     }
+    for (const h of page.prices ? shown : opening) if (![h.price, h.per?.price].filter(Boolean).some((p) => body.includes(quoteShort(p)))) bad(route.path, `figures lack ${quoteShort(h.price)}`);
     const said = description.match(/\$[\d,.]*\d/g) ?? [], known = new Set(shown.flatMap((h) => [h.price, h.per?.price].filter(Boolean).flatMap((p) => quote(p).match(/\$[\d,.]*\d/g))));
     if (shown.length && !said.length) bad(route.path, 'description has no price');
     for (const v of said) if (!known.has(v)) bad(route.path, `description says ${v}, which is not a headline price`);

@@ -26,7 +26,9 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,su
 /* Filters: one row above everything they scope. Selects are square, with a dark 1px border. */
 .filters{display:flex;flex-wrap:wrap;align-items:flex-end;gap:12px 16px;margin-bottom:24px}.filters>*{flex:0 1 auto;width:240px;max-width:100%}.filters .product-select{width:360px}
 .filters label{display:flex;flex-direction:column;gap:6px;font-size:16px;font-weight:600;min-width:0}
-.filter-fact{display:flex;flex-direction:column;gap:6px;font-size:16px;font-weight:600;min-width:0}.filter-fact-value{display:flex;align-items:center;min-height:40px;padding-bottom:6px;border-bottom:1px solid var(--dk-rule-soft);font-size:16px;font-weight:400;overflow-wrap:anywhere}.filters--single>*{width:320px}
+.filters--single>*{width:320px}
+.product-filters{margin-bottom:30px}.product-filters .filters{margin-bottom:0}.product-filters .filters>*{flex:1 1 180px;width:auto;max-width:300px}.product-filters .filters>.product-select{flex:2 1 300px;max-width:480px}.product-filters__toggle{display:none}
+.detail-hero.hero{margin-bottom:30px}
 .filters select{min-width:0;width:100%;height:40px;padding:0 36px 0 10px;border:1px solid var(--dk-ink);border-radius:0;color:var(--dk-ink);background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='9'%3E%3Cpath d='M1 1l6 6 6-6' fill='none' stroke='%230b0c0c' stroke-width='1.5'/%3E%3C/svg%3E") no-repeat right 12px center;appearance:none;font-size:16px;font-weight:400;text-overflow:ellipsis}
 
 /* Chart panel */
@@ -90,6 +92,8 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,su
   h1{font-size:27px}.main{padding-top:25px;padding-bottom:40px}.header-date{display:none}
   .hero{flex-direction:column;gap:16px}
   .filters>*,.filters .product-select{width:100%}
+  /* The menus open on request, so the price and the chart come first. */
+  .product-filters__toggle{display:inline-flex}.product-filters .filters{display:none}.product-filters .filters--open{display:flex;flex-direction:column;align-items:stretch;margin-top:15px}.product-filters .filters>*,.product-filters .filters>.product-select{flex:none;max-width:none}
   .quote-heading{flex-direction:column;gap:12px}.chart-controls{align-items:flex-start}.quote-value{font-size:27px}
   .chart-card{padding:14px}
   .dk-summary>div{grid-template-columns:1fr;gap:2px}
@@ -260,7 +264,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,su
 .insight-card{background:#f3f2f1;padding:20px 20px 4px;border-top:4px solid #1d70b8}.insight-card__title{font-size:24px;line-height:1.25;margin:0 0 12px}.insight-card__title a{color:#1d70b8}.insight-card__desc{margin:0 0 16px}
 
 /* Running text keeps to about 640px, so lines stay short on a wide screen. */
-.insight-notes,.key-figures__context,.chart-panel-card__desc,.section-heading__desc{max-width:640px}
+.insight-notes,.chart-panel-card__desc,.section-heading__desc{max-width:640px}
 .mix-chart__legend{display:flex;align-items:center;gap:8px;margin:0 0 12px;font-size:14px}.mix-chart__legend .mix-chart__dot{position:static;transform:none;margin-left:12px}.mix-chart__legend .mix-chart__dot:first-child{margin-left:0}
 .mix-chart__dot{position:absolute;top:50%;width:12px;height:12px;border-radius:50%;transform:translate(-50%,-50%);display:inline-block}.mix-chart__dot--same{background:#12436d}.mix-chart__dot--paid{background:#d4351c}
 .mix-chart__link{position:absolute;top:50%;height:2px;margin-top:-1px;background:#b1b4b6}
@@ -392,3 +396,4 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,su
 .dish__change{text-align:right;font-variant-numeric:tabular-nums}.dish__change b{font-size:19px}.dish--up .dish__change b{color:#b34f00}.dish--down .dish__change b{color:#005a8c}
 @media (max-width:640px){.menu-items--wide{display:none}.menu-items--narrow{display:block}
 .dish-axis,.dish-changes li{grid-template-columns:minmax(0,1fr) auto;gap:0 16px}.dish-axis div{grid-column:1/-1}.dish__track{grid-column:1/-1;grid-row:2;margin-bottom:8px}.dish__name,.dish__change{padding-bottom:2px}}
+.dk-table .text-button{text-align:left}

@@ -26,7 +26,7 @@ export const PAPER = FALLBACK.paper;
 export const FONT = token('--dk-font', '"Helvetica Neue", Arial, sans-serif');
 
 Chart.defaults.font.family = FONT;
-Chart.defaults.font.size = 12;
+Chart.defaults.font.size = 14;
 Chart.defaults.color = AXIS_INK;
 // No animation: a price chart that slides into place on every range change is harder to read, and it ignores
 // a reader who asked their system for reduced motion.
@@ -70,6 +70,10 @@ export const tickLabel = (t, span) => {
   if (span > 45 * DAY) return [MONTHS[d.getUTCMonth()], String(d.getUTCFullYear())];
   return [String(d.getUTCDate()), MONTHS[d.getUTCMonth()]];
 };
+
+// How the line steps. A quote holds until the next report changes it. An average (store prices by month, ads by week)
+// describes the time up to its date, so its run ends there. Chart.js calls these 'before' and 'after'.
+export const stepMode = (rows) => (typeof rows.at(-1)?.advertised_average === 'number' ? 'after' : 'before');
 
 // Stretches with no quote are holes, not flat prices: a null between two reports breaks the line there.
 // Chart.js joins across nulls only when spanGaps is on, which these charts never set.
