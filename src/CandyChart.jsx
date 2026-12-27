@@ -1,5 +1,5 @@
 import React, { useEffect, useRef } from 'react';
-import { AXIS_INK, BASELINE, Chart, DAY, INK, LABEL_INK, PAPER, RULE, endLabelRoom, endLabels, eventLines, monthTicks, tickLabel, withGaps, yearTicks } from './chartSetup.mjs';
+import { AXIS_INK, BASELINE, Chart, DAY, INK, LABEL_INK, PAPER, RULE, endLabelRoom, endLabels, monthTicks, tickLabel, withGaps, yearTicks } from './chartSetup.mjs';
 import { monthLabel } from './model.mjs';
 import { pctScale } from './StaplesChart';
 
@@ -117,8 +117,7 @@ const yearSteps = (from, to, width) => [1, 2, 4, 5, 10].find((s) => width / Math
 // `value` formats ticks and the tooltip, `steps` are the gridline steps, `heading` titles the tooltip, and `dots` can be
 // turned off for a long run of years; `className` sizes the chart. `stacked` fills the lines as areas on top of each
 // other, first line at the bottom, and `tip` formats a tooltip value from (value, year, key) when it says more than the axis.
-// `events` are years to mark with a dashed vertical line.
-export function YearLines({ lines, label, value = signedPct, steps = [10, 20, 25, 50], heading = (y) => `September ${y}`, dots = true, className = '', stacked = false, tip = value, events = [] }) {
+export function YearLines({ lines, label, value = signedPct, steps = [10, 20, 25, 50], heading = (y) => `September ${y}`, dots = true, className = '', stacked = false, tip = value }) {
   const canvas = useRef(null);
   useEffect(() => {
     if (!canvas.current) return undefined;
@@ -135,7 +134,7 @@ export function YearLines({ lines, label, value = signedPct, steps = [10, 20, 25
         borderColor: l.colour, borderWidth: stacked ? 0 : l.dashed ? 2 : 2.5, borderDash: l.dashed ? [6, 4] : undefined,
         pointRadius: l.dashed || !dots ? 0 : 2.5, pointHoverRadius: 4, pointHitRadius: 12, pointBackgroundColor: l.colour, pointBorderWidth: 0, clip: false,
       })) },
-      plugins: [eventLines, endLabels],
+      plugins: [endLabels],
       options: {
         layout: { padding: (ctx) => ({ top: 12, right: endLabelRoom(ctx), bottom: 2 }) },
         interaction: { mode: 'index', axis: 'x', intersect: false },
@@ -161,7 +160,6 @@ export function YearLines({ lines, label, value = signedPct, steps = [10, 20, 25
           },
         },
         plugins: {
-          eventLines: { at: events },
           legend: { display: false },
           tooltip: {
             backgroundColor: PAPER, titleColor: LABEL_INK, bodyColor: LABEL_INK,
