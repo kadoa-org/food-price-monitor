@@ -19,7 +19,7 @@ import { PROTEIN_FILES, PROTEIN_SLUG, PROTEIN_TITLE, buildProtein, proteinCsv } 
 import { JUICE_SLUG, JUICE_TITLE, buildJuice, juiceCsv } from '../src/orangeJuice.mjs';
 import { VALUE_SLUG, VALUE_TITLE, buildFoodValue, foodValueCsv } from '../src/foodValue.mjs';
 import { SHRINK_SLUG, buildShrinkflation, shrinkflationCsv, shrinkflationTitle } from '../src/shrinkflation.mjs';
-import { FARM_BUREAU_BLS_FILES, THANKSGIVING_SLUG, THANKSGIVING_SOURCES, buildThanksgiving, compareFarmBureau, thanksgivingBanner, thanksgivingCsv, thanksgivingPageTitle, turkeyNow } from '../src/thanksgiving.mjs';
+import { FARM_BUREAU_BLS_FILES, THANKSGIVING_SLUG, THANKSGIVING_SOURCES, buildThanksgiving, compareFarmBureau, thanksgivingCsv, thanksgivingPageTitle, turkeyNow } from '../src/thanksgiving.mjs';
 
 const root = resolve(import.meta.dirname, '..');
 // Sent to BLS and FRED, which refuse requests without a User-Agent. A generic name, never a person's contact.
@@ -221,12 +221,8 @@ const GROCERY_SLUG = 'grocery-prices-october-2026';
 const groceryTitle = groceries ? groceryHeadline(groceries) : 'US food prices in October 2026';
 // The newest insight, announced in a banner under the navigation on every other page until the date given, as on the
 // energy monitor. Decided here, before any page is written, so every page and its prerender carry it. The banner shows
-// the insight's own title, so the link reads the same as the page it opens; at 41 characters it fits a phone on one line.
-const ANNOUNCE = protein
-  ? { slug: PROTEIN_SLUG, until: '2027-01-31', text: PROTEIN_TITLE }
-  : turkey
-  ? { slug: THANKSGIVING_SLUG, until: '2026-11-30', text: thanksgivingBanner(turkey) }
-  : { slug: GROCERY_SLUG, until: '2026-12-15', text: groceryTitle };
+// the insight's own title, so the link reads the same as the page it opens.
+const ANNOUNCE = { slug: JUICE_SLUG, until: '2027-01-31', text: JUICE_TITLE };
 if (new Date().toISOString().slice(0, 10) <= ANNOUNCE.until) common.announce = { key: `insights/${ANNOUNCE.slug}`, href: `${BASE}/insights/${ANNOUNCE.slug}`, title: ANNOUNCE.text };
 
 const featured = [];
