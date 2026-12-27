@@ -404,3 +404,5 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,su
 .chart--candy.chart--third{--chart-height:240px}
 .juice-why{margin-bottom:60px}.juice-causes{margin-bottom:20px}.juice-causes h3{font-size:19px}.juice-causes p{margin:0;font-size:19px;color:inherit}
 @media (max-width:760px){.juice-trio{grid-template-columns:minmax(0,1fr)}.chart--candy.chart--third{--chart-height:200px}}
+.cell-note--phone{display:none}
+@media (max-width:640px){.cell-note--phone{display:block}}

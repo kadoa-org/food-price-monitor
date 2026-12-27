@@ -57,7 +57,7 @@ function Panel({ f, common }) {
       <div><a href={url(f.summary.slug)}>{f.summary.name}</a><span className="panel-market">{shortMarket(b.market, b.stage)}</span></div>
       {b.yearAgo && <div className="panel-delta" title={`A year earlier: ${quote(b.yearAgo)}, ${dateLabel(b.yearAgo.date)}`}><ChangeTag value={b.yearChange} /><span className="panel-market">past year</span></div>}
     </div>
-    <div className="panel-price"><span className="panel-value">{quote(b.latest)}</span><span className="panel-sub">{unitLabel(b.package, b.sold)}</span></div>
+    <div className="panel-price"><span className="panel-value">{quote(b.per?.price ?? b.latest)}</span><span className="panel-sub">{b.per?.label ?? unitLabel(b.package, b.sold)}</span></div>
     {/* Plotted as the change from the year-ago quote the tag above compares against, so the line ends where the tag says. */}
     <BandChart rows={b.sparkline} startDate={start} endDate={common.lastDate} name={f.summary.name.toLowerCase()} base={b.yearAgo ? midpoint(b.yearAgo) : null} />
   </article>;
@@ -72,31 +72,28 @@ function Change({ value }) {
 function MoversTable({ movers }) {
   const rows = [...movers.rising, ...movers.falling].sort((a, b) => b.weekChange - a.weekChange);
   const columns = [
-    { key: 'name', header: 'Commodity', render: (r) => <a className="cell-link" href={url(r.slug)}>{r.name}</a> },
+    { key: 'name', header: 'Food', render: (r) => <><a className="cell-link" href={url(r.slug)}>{r.name}</a><span className="cell-note">{shortMarket(r.market, r.stage)}</span></> },
     { key: 'weekAgo', header: 'Last week', align: 'right', hideBelow: 'sm', render: (r) => <span className="cell-nowrap">{quote(r.weekAgo)}</span> },
-    { key: 'latest', header: 'This week', align: 'right', render: (r) => <span className="cell-nowrap">{quote(r.latest)}</span> },
+    { key: 'latest', header: 'This week', align: 'right', render: (r) => <><span className="cell-nowrap">{quote(r.latest)}</span><span className="cell-note">{r.unit}</span></> },
     { key: 'weekChange', header: 'Change', align: 'right', render: (r) => <Change value={r.weekChange} /> },
   ];
   return <DataTable rows={rows} columns={columns} rowKey={(r) => r.slug} empty="No benchmark moved this week." />;
 }
-// The home page headlines, chosen from reader interviews: which way wholesale prices are heading and the two foods
-// moving most, all over the same four weeks so one line of context covers the row. Foods lead and percentages
-// follow, because a reader remembers "sweet corn doubled" and not "100 per cent". The price index is deliberately
-// absent: it did not track the official figures closely enough to headline.
-function HomeHeadlines({ breadth }) {
-  if (!breadth?.total) return null;
-  const { rose, fell, riser, faller, asOf } = breadth;
-  const moved = rose + fell;
-  const share = moved ? rose / moved : null;
+// The home page headlines: what shoppers pay against a year earlier, and the two foods that moved most. Foods lead and
+// percentages follow, because a reader remembers "coffee rose" and not "24 per cent". Wholesale prices swing far more and
+// have their own section below.
+function HomeHeadlines({ store }) {
+  if (!store) return null;
+  const { rose, fell, total, riser, faller } = store, month = monthLabel(store.month), share = rose / total;
   // Within five points of even is called mixed: a 52 to 48 split is not a direction.
-  const direction = share === null ? null : share >= 0.55 ? 'Mostly rising' : share <= 0.45 ? 'Mostly falling' : 'Mixed';
-  const mover = (m, label) => m && { label, title: `USDA wholesale, 4 weeks to ${dateLabel(asOf)}`, value: <a href={`${BASE}/commodity/${m.slug}`}>{m.name}</a>, note: <ChangeTag value={m.change} size="small" /> };
+  const direction = share >= 0.55 ? 'Mostly higher' : share <= 0.45 ? 'Mostly lower' : 'Mixed';
+  const mover = (m, label) => m && { label, title: `BLS average store price, year to ${month}`, value: <a href={url(m.slug)}>{m.name}</a>, note: <ChangeTag value={m.change} size="small" /> };
   return <KeyFigures
-    context={`At wholesale, ${rose} foods rose and ${fell} fell over the 4 weeks to ${dateLabel(asOf)}.`}
+    context={`US store prices in ${month}, against a year earlier.`}
     items={[
-      direction && { label: 'Wholesale, past 4 weeks', title: `USDA wholesale quotes, each food's benchmark against 4 weeks earlier, to ${dateLabel(asOf)}`, value: direction, note: `${rose} foods up, ${fell} down` },
-      mover(riser, 'Largest rise, 4 weeks'),
-      mover(faller, 'Largest fall, 4 weeks'),
+      { label: 'Store prices, past year', title: `${total} foods with a BLS average price in ${month} and a year earlier`, value: direction, note: `${rose} foods up, ${fell} down` },
+      mover(riser, 'Largest rise, 1 year'),
+      mover(faller, 'Largest fall, 1 year'),
     ]}
   />;
 }
@@ -140,32 +137,29 @@ function Staples({ staples }) {
   />;
 }
 function Overview({ page }) {
-  const { common, featured, retail } = page;
+  const { common, featured, ads, breadth } = page;
   const panels = [...featured].sort((a, b) => (b.benchmark.yearChange ?? -Infinity) - (a.benchmark.yearChange ?? -Infinity));
-  const featuredSlugs = new Set(featured.map((f) => f.summary.slug));
-  const seen = new Set(); const retailRows = retail.rows.filter((r) => featuredSlugs.has(r.slug) && (seen.has(r.family) ? false : (seen.add(r.family), true)));
-  const retailColumns = [
-    { key: 'item', header: 'Item', render: (r) => <><a className="cell-link" href={url(r.slug)}>{r.family}</a><span className="cell-note">{r.product === r.commodity ? '' : r.product}</span></> },
-    { key: 'price', header: 'Ad price', align: 'right', render: (r) => money(r.price) },
-    { key: 'yearAgo', header: 'A year earlier', align: 'right', hideBelow: 'sm', render: (r) => money(r.yearAgo) },
-    { key: 'yearChange', header: 'Change, 1 year', align: 'right', render: (r) => <Change value={r.yearAgo === null ? null : r.yearChange} /> },
+  const adColumns = [
+    { key: 'name', header: 'Food', render: (r) => <><a className="cell-link" href={url(r.slug)}>{r.name}</a><span className="cell-note">{r.product.toLowerCase() === r.name.toLowerCase() ? '' : r.product}</span></> },
+    { key: 'price', header: 'Ad price', align: 'right', render: (r) => <><span className="cell-nowrap">{money(r.price)}</span><span className="cell-note">{r.unit}</span></> },
+    { key: 'yearChange', header: 'Change, 1 year', align: 'right', render: (r) => <Change value={r.yearChange} /> },
     { key: 'stores', header: 'Stores', align: 'right', hideBelow: 'sm', render: (r) => (r.stores === null ? '' : number(r.stores)) },
   ];
   return <>
-    <div className="title-block"><h1 className="dk-h1">US Food Price Monitor</h1><p className="lede">Daily US food prices, wholesale and retail, from USDA and BLS.</p></div>
-    <HomeHeadlines breadth={page.breadth} />
-    <Staples staples={page.breadth?.staples} />
+    <div className="title-block"><h1 className="dk-h1">US Food Price Monitor</h1><p className="lede">US food prices in stores, grocery ads and wholesale markets, from USDA and BLS.</p></div>
+    <HomeHeadlines store={breadth.store} />
+    <Staples staples={breadth.staples} />
+    {ads.rows.length > 0 && <Section title="Grocery ad prices" hint={`Average US supermarket ad prices in the week to ${dateLabel(ads.week)}, for the most advertised foods.`} right={<a href={`${BASE}/retail`}>All items and regions</a>}>
+      <DataTable rows={ads.rows} columns={adColumns} rowKey={(r) => r.slug} />
+    </Section>}
     <section className="benchmarks">
-      <SectionHeading description="Daily wholesale quotes for one benchmark product per food, each against a year earlier, from USDA." date={`Up to and including ${dateLabel(common.lastDate)}`}>Wholesale benchmarks</SectionHeading>
+      <SectionHeading description={`Median of US cities, or one named market, each against a year earlier. Of ${number(breadth.total)} foods, ${breadth.rose} rose and ${breadth.fell} fell over the past 4 weeks.`} date={`Up to and including ${dateLabel(common.lastDate)}`}>Wholesale prices</SectionHeading>
       <div className="board">{panels.map((f) => <Panel key={f.summary.slug} f={f} common={common} />)}</div>
       <p className="benchmarks__more"><a href={`${BASE}/commodities`}>All commodities</a></p>
     </section>
-    {page.movers && (page.movers.rising.length > 0 || page.movers.falling.length > 0) && <Section title="Biggest moves this week" hint="Wholesale benchmarks, compared with a week earlier.">
+    {page.movers && (page.movers.rising.length > 0 || page.movers.falling.length > 0) && <Section title="Largest wholesale moves this week" hint="Compared with a week earlier.">
       <MoversTable movers={page.movers} />
     </Section>}
-    <Section title="Retail prices" hint="What US supermarkets advertised this week, averaged across stores." right={<a href={`${BASE}/retail`}>All items and regions</a>}>
-      <DataTable rows={retailRows} columns={retailColumns} rowKey={(r) => r.id} empty="No retail report this week." />
-    </Section>
     <Section title="Market news"><NewsList items={page.news.slice(0, 6)} compact /></Section>
   </>;
 }
@@ -373,26 +367,29 @@ function ComparisonCard({ comparison }) {
     footer={<p className="chart-note">Sources: <a href="https://www.bls.gov/cpi/factsheets/average-prices.htm" target="_blank" rel="noreferrer">US Bureau of Labor Statistics, average prices</a> (store); <a href="https://www.ers.usda.gov/data-products/livestock-and-meat-domestic-data" target="_blank" rel="noreferrer">USDA Economic Research Service, wholesale prices</a> (wholesale, combined regional).</p>}
   /></div>;
 }
+// Which kind of price a food opens on, for the filter: a US one, or a single market's.
+const PRICE_KINDS = ['US store price', 'US grocery ad price', 'US wholesale price', 'One market'];
+const priceType = (c) => priceName(c).replace(/ price$/, '');
+const priceKind = (c) => (PRICE_KINDS.includes(priceName(c)) ? priceName(c) : 'One market');
 function Commodities({ page }) {
   const [query, setQuery] = useState(''); const [stage, setStage] = useState('all'); const [sort, setSort] = useState({ key: 'name', dir: 'asc' });
   const q = query.trim().toLowerCase();
-  const rows = page.items.filter((c) => (stage === 'all' || c.stages.includes(stage)) && (!q || c.name.toLowerCase().includes(q) || c.matches.some((m) => m.toLowerCase().includes(q)) || c.product.toLowerCase().includes(q)));
+  const rows = page.items.filter((c) => (stage === 'all' || priceKind(c) === stage) && (!q || c.name.toLowerCase().includes(q) || c.matches.some((m) => m.toLowerCase().includes(q)) || c.product.toLowerCase().includes(q)));
   const priceDate = (c) => c.latest.date;
-  const value = (c, key) => key === 'name' ? c.name : key === 'yearChange' ? (c.yearChange ?? -Infinity) : key === 'priceDate' ? priceDate(c) : key === 'latest' ? (midpoint(c.latest) ?? -Infinity) : c[key];
+  const value = (c, key) => key === 'name' ? c.name : key === 'yearChange' ? (c.yearChange ?? -Infinity) : key === 'priceDate' ? priceDate(c) : key === 'latest' ? (midpoint(c.per?.price ?? c.latest) ?? -Infinity) : c[key];
   const sorted = [...rows].sort((a, b) => { const av = value(a, sort.key), bv = value(b, sort.key); return (typeof av === 'number' ? av - bv : String(av).localeCompare(String(bv))) * (sort.dir === 'asc' ? 1 : -1); });
   const columns = [
-    { key: 'name', header: 'Commodity', sortable: true, render: (c) => <><a className="cell-link" href={url(c.slug)}>{c.name}</a><span className="cell-note dk-hide-sm">{c.product}. {c.market}</span></> },
-    { key: 'stage', header: 'Price type', hideBelow: 'sm', render: (c) => c.stages.join(', ') },
-    { key: 'seriesCount', header: 'Products', align: 'right', sortable: true, hideBelow: 'md', render: (c) => number(c.seriesCount) },
-    { key: 'latest', header: 'Latest quote', align: 'right', sortable: true, render: (c) => <><span className="cell-quote">{quote(c.latest)}</span><span className="cell-note">{unitLabel(c.package, c.sold)}</span></> },
+    { key: 'name', header: 'Commodity', sortable: true, render: (c) => <><a className="cell-link" href={url(c.slug)}>{c.name}</a><span className="cell-note dk-hide-sm">{c.product}</span><span className="cell-note cell-note--phone">{priceType(c)}</span></> },
+    { key: 'stage', header: 'Price type', hideBelow: 'sm', render: (c) => priceType(c) },
+    { key: 'latest', header: 'Latest price', align: 'right', sortable: true, render: (c) => <><span className="cell-quote">{quote(c.per?.price ?? c.latest)}</span><span className="cell-note">{c.per?.label ?? unitLabel(c.package, c.sold)}</span></> },
     { key: 'yearChange', header: 'Change, 1 year', align: 'right', sortable: true, render: (c) => <Change value={c.yearAgo ? c.yearChange : null} /> },
     { key: 'priceDate', header: 'Price date', sortable: true, render: (c) => <><span className="cell-nowrap">{/^(bls|ers)-/.test(c.source_id) ? monthLabel(priceDate(c)) : dateLabel(priceDate(c))}</span>{c.status === 'discontinued' && <span className="cell-note">Discontinued</span>}</> },
   ];
   return <>
     <div className="hero"><div><h1 className="dk-h1">Commodities</h1><p className="lede">{number(page.items.length)} commodities, each with its own page of markets, products and history.</p></div></div>
-    <div className="dk-toolbar"><SearchInput value={query} onChange={setQuery} placeholder="Search commodities" width={280} /><label className="toolbar-select">Price type <select value={stage} onChange={(e) => setStage(e.target.value)}><option value="all">All</option><option value="Shipping point">Shipping point</option><option value="Wholesale">Wholesale</option><option value="Store price">Store price</option></select></label><span className="dk-hint">{number(sorted.length)} of {number(page.items.length)}</span></div>
+    <div className="dk-toolbar"><SearchInput value={query} onChange={setQuery} placeholder="Search commodities" width={280} /><label className="toolbar-select">Price type <select value={stage} onChange={(e) => setStage(e.target.value)}><option value="all">All</option>{PRICE_KINDS.map((k) => <option key={k} value={k}>{k.replace(/ price$/, '')}</option>)}</select></label><span className="dk-hint">{number(sorted.length)} of {number(page.items.length)}</span></div>
     <DataTable rows={sorted} columns={columns} rowKey={(c) => c.slug} sort={sort} onSort={(key) => setSort((s) => ({ key, dir: s.key === key && s.dir === 'asc' ? 'desc' : 'asc' }))} empty="No commodity matches that search." />
-    <p className="dk-hint" style={{ marginTop: 10 }}>The price shown is the most quoted standard product of each food, or the one people mean by its name. Change compares the middle of the range with the report closest to 52 weeks earlier.</p>
+    <p className="dk-hint" style={{ marginTop: 10 }}>Each food shows the price its page opens on: the US store price where there is one, then the grocery ad price, the US wholesale median and one named market. Change compares it with the report closest to a year earlier.</p>
   </>;
 }
 function Retail({ page }) {

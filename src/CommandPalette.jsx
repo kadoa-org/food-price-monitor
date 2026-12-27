@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { BASE, HOME, money, quote } from './model.mjs';
+import { BASE, HOME, quote, unitLabel } from './model.mjs';
+import { priceName } from './headline.mjs';
 
 const PAGES = [
   { type: 'page', id: HOME, label: 'Overview', hint: 'Six benchmark prices' },
@@ -21,7 +22,7 @@ export default function CommandPalette({ open, onClose, url = `${BASE}/data/comm
     const out = PAGES.filter((p) => !query || p.label.toLowerCase().includes(query));
     const list = (commodities ?? []).filter((c) => !query || c.name.toLowerCase().includes(query) || c.matches.some((m) => m.toLowerCase().includes(query)));
     const ranked = query ? list : [...list].sort((a, b) => Number(b.curated) - Number(a.curated) || a.name.localeCompare(b.name));
-    for (const c of ranked.slice(0, query ? 40 : 8)) out.push({ type: 'commodity', id: `${BASE}/commodity/${c.slug}`, label: c.name, hint: `${c.stage}, ${c.market}`, right: quote(c.latest) });
+    for (const c of ranked.slice(0, query ? 40 : 8)) out.push({ type: 'commodity', id: `${BASE}/commodity/${c.slug}`, label: c.name, hint: priceName(c), right: `${quote(c.per?.price ?? c.latest)} ${c.per?.label ?? unitLabel(c.package, c.sold)}` });
     return out;
   }, [q, commodities]);
   useEffect(() => { setIdx(0); }, [q]);

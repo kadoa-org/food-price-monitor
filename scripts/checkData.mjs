@@ -85,8 +85,11 @@ for (const { path, page: { summary }, kind, h } of headlines) {
 // The other pages that quote prices: the overview, the list of foods and the grocery ads.
 const bySlug = new Map(pages.filter((p) => p.page.kind === 'commodity').map((p) => [p.page.summary.slug, p.page]));
 for (const f of featured) { const h = [...Object.values(bySlug.get(f.summary.slug)?.headlines ?? {}), bySlug.get(f.summary.slug)?.cityQuote].find((x) => x?.seriesId === f.benchmark.id), l = f.benchmark.latest; if (!h || h.date !== l.date || !['low', 'high', 'advertised_average'].every((k) => same(h.price[k], l[k]))) bad('/', `${f.summary.name} differs from its own page`); }
+for (const r of page('home')?.ads?.rows ?? []) { const h = bySlug.get(r.slug)?.headlines.ad; if (!h || h.date !== r.date || (h.per?.price ?? h.price).advertised_average !== r.price || (h.per?.label ?? h.unit) !== r.unit) bad('/', `ad price of ${r.name} differs from its own page`); }
 for (const item of page('commodities')?.items ?? []) {
-  const lead = [...Object.values(bySlug.get(item.slug)?.headlines ?? {}), bySlug.get(item.slug)?.cityQuote].filter(Boolean), l = item.latest;
+  const p = bySlug.get(item.slug), l = item.latest;
+  // The list shows the very price the food's page opens on.
+  const lead = [...Object.values(p?.headlines ?? {}), p?.cityQuote].filter((h) => h && h.seriesId === p.initialSeriesId);
   if (lead.length && !lead.some((h) => h.date === l.date && h.source_id === item.source_id && h.status === item.status && ['low', 'high', 'advertised_average'].every((k) => same(h.price[k], l[k])))) bad('/commodities', `${item.name} differs from its own page`);
 }
 for (const r of retail) {

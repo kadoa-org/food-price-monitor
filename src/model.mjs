@@ -417,7 +417,7 @@ export function findingSentence(featured) {
 // week and a week earlier and has been quoted steadily over the past month, so a thin product that gets one quote a
 // season cannot top the list. Retail ad averages are excluded: their week-to-week swings reflect the ad mix, not the price.
 export function movers(entries, lastDate, limit = 5, minRecent = 8) {
-  const eligible = entries.filter((e) => !e.retail && e.weekChange !== null && e.weekChange !== undefined && e.latest.date >= addDays(lastDate, -3) && e.recent >= minRecent);
+  const eligible = entries.filter((e) => !e.retail && e.weekChange !== null && e.weekChange !== undefined && (e.date ?? e.latest.date) >= addDays(lastDate, -3) && e.recent >= minRecent);
   const sorted = [...eligible].sort((a, b) => b.weekChange - a.weekChange);
   return { rising: sorted.filter((e) => e.weekChange > 0).slice(0, limit), falling: sorted.filter((e) => e.weekChange < 0).reverse().slice(0, limit) };
 }
