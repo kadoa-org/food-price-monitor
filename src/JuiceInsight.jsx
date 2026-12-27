@@ -71,7 +71,7 @@ export default function JuiceInsight({ page }) {
         <div><h3>Hurricanes</h3><p>The harvest fell {fall(2004)} in the season of the {external('https://www.ers.usda.gov/data-products/charts-of-note/109051', '2004 storms')}, {fall(2017)} with {external('https://www.ers.usda.gov/data-products/charts-of-note/87332', 'Irma in 2017')}, {fall(2022)} with {external('https://www.ers.usda.gov/data-products/charts-of-note/109051', 'Ian in 2022')} and {fall(2024)} with {external('https://www.ers.usda.gov/data-products/charts-of-note/112666', 'Milton in 2024')}.</p></div>
         <div><h3>Growers giving up</h3><p>Orange groves shrank from {whole(f.before.acres)},000 to {whole(f.now.acres)},000 acres. Alico, one of the largest growers, {external('https://ir.alicoinc.com/press-releases/detail/1424/alico-inc-announces-strategic-transformation-of', 'announced its exit')} in 2025, blaming the disease and the storms.</p></div>
       </div>
-      <p>These causes overlap, so the data cannot say how much each one matters.</p>
+      <p>These causes overlap, so it’s hard to say how much of the decline each one explains.</p>
     </section>
     <ChartCard
       id="juice-states-title"
