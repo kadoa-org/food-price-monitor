@@ -17,6 +17,14 @@ const month = (ym) => `${MONTHS[Number(ym.slice(5, 7)) - 1]} ${ym.slice(0, 4)}`;
 const pct = (v) => `${v > 0 ? '+' : ''}${Math.round(v)}%`;
 
 const builders = {
+  'wheat-share-of-bread-price': (page) => {
+    const { now } = page.bread.figures;
+    return {
+      title: page.title, source: 'USDA',
+      key: `A pound of white bread in US stores, ${now.year}.`,
+      rows: [{ label: 'Store price', value: now.price, text: `$${now.price.toFixed(2)}`, colour: '#0072B2' }, { label: 'Wheat in it', value: now.wheat, text: `${Math.round(now.wheat * 100)}¢`, colour: '#D55E00' }],
+    };
+  },
   'us-orange-production': (page) => {
     const { harvest } = page.juice;
     return {

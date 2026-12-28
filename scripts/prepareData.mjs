@@ -18,6 +18,7 @@ import { existsSync } from 'node:fs';
 import { MENU_SLUG, MENU_TITLE, buildMenu, menuCsv } from '../src/menuCalories.mjs';
 import { PROTEIN_FILES, PROTEIN_SLUG, PROTEIN_TITLE, buildProtein, proteinCsv } from '../src/protein.mjs';
 import { JUICE_SLUG, JUICE_TITLE, buildJuice, juiceCsv } from '../src/orangeJuice.mjs';
+import { BREAD_SLUG, BREAD_TITLE, breadCsv, buildBread } from '../src/breadWheat.mjs';
 import { VALUE_SLUG, VALUE_TITLE, buildFoodValue, foodValueCsv } from '../src/foodValue.mjs';
 import { SHRINK_SLUG, buildShrinkflation, shrinkflationCsv, shrinkflationTitle } from '../src/shrinkflation.mjs';
 import { FARM_BUREAU_BLS_FILES, THANKSGIVING_SLUG, THANKSGIVING_SOURCES, buildThanksgiving, compareFarmBureau, thanksgivingCsv, thanksgivingPageTitle, turkeyNow } from '../src/thanksgiving.mjs';
@@ -173,6 +174,9 @@ try {
 // Orange juice: yearly and monthly figures committed with the site, rebuilt by scripts/orangeJuice.mjs.
 const juice = buildJuice(JSON.parse(await readFile(join(root, 'src/orangeJuice.json'), 'utf8')));
 await writeFile(join(data, 'downloads', `${JUICE_SLUG}.csv.gz`), gzipSync(juiceCsv(juice)));
+// Bread and wheat: the same, rebuilt by scripts/breadWheat.mjs.
+const bread = buildBread(JSON.parse(await readFile(join(root, 'src/breadWheat.json'), 'utf8')));
+await writeFile(join(data, 'downloads', `${BREAD_SLUG}.csv.gz`), gzipSync(breadCsv(bread)));
 const menu = buildMenu(JSON.parse(await readFile(join(root, 'src/menuItems.json'), 'utf8')));
 await writeFile(join(data, 'downloads', `${MENU_SLUG}.csv.gz`), gzipSync(menuCsv(menu)));
 console.error(JSON.stringify({ step: 'menu-calories', status: 'ok', chains: menu.menus.length, items: menu.items, compared: menu.pairs.length }));
@@ -223,7 +227,7 @@ const groceryTitle = groceries ? groceryHeadline(groceries) : 'US food prices in
 // The newest insight, announced in a banner under the navigation on every other page until the date given, as on the
 // energy monitor. Decided here, before any page is written, so every page and its prerender carry it. The banner shows
 // the insight's own title, so the link reads the same as the page it opens.
-const ANNOUNCE = { slug: JUICE_SLUG, until: '2027-01-31', text: JUICE_TITLE };
+const ANNOUNCE = { slug: BREAD_SLUG, until: '2027-01-31', text: BREAD_TITLE };
 if (new Date().toISOString().slice(0, 10) <= ANNOUNCE.until) common.announce = { key: `insights/${ANNOUNCE.slug}`, href: `${BASE}/insights/${ANNOUNCE.slug}`, title: ANNOUNCE.text };
 
 const featured = [];
@@ -464,6 +468,7 @@ try {
 // files it.
 const sentenceList = (items) => items.join(', ').replace(/, ([^,]*)$/, ' and $1');
 const INSIGHTS = [
+  { slug: BREAD_SLUG, published: '2026-12-28', format: 'chart', title: BREAD_TITLE, summary: 'What the wheat in a pound of white bread is worth since 2000, how wheat and bread prices moved, and what else bakeries pay more for.', data: { bread } },
   { slug: JUICE_SLUG, published: '2026-12-27', format: 'chart', title: JUICE_TITLE, summary: "Florida's orange harvest since 1980, where US orange juice comes from now, and what juice and oranges cost in stores.", data: { juice } },
   { slug: VALUE_SLUG, published: '2026-12-23', format: 'chart', title: VALUE_TITLE, summary: "The calories and grams of protein a dollar buys at Trader Joe's, from flour to spinach, at the prices on its website in December 2026.", data: { value } },
   { slug: MENU_SLUG, published: '2026-12-22', format: 'chart', title: MENU_TITLE, summary: `Calories in ${menu.items.toLocaleString('en-US')} menu items at ${menu.menus.length} US fast food chains, and how ${menu.pairs.length} dishes changed since 2017.`, data: { menu } },

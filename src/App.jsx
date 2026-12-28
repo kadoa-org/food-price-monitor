@@ -28,6 +28,8 @@ import { DishChanges, ItemSquares, signed as signedCalories } from './MenuCalori
 import { HALF_DAY, KINDS, MENU_SLUG, shortName } from './menuCalories.mjs';
 import JuiceInsight from './JuiceInsight';
 import { JUICE_SLUG } from './orangeJuice.mjs';
+import BreadInsight from './BreadInsight';
+import { BREAD_SLUG } from './breadWheat.mjs';
 import { ItemsAndSales, ShareOfRise, SizeChanges } from './ShrinkCharts';
 
 const url = (slug) => `${BASE}/commodity/${slug}`;
@@ -502,6 +504,7 @@ function InsightsIndex({ page }) {
 function Insight({ page }) {
   // The source was down when this page's data was built; the page keeps its address and says so.
   if ([page.protein, page.value, page.shrink, page.turkey].includes(null)) return <><div className="title-block"><h1 className="dk-h1">{page.title}</h1><p className="lede">{page.summary}</p></div><p role="alert">The figures for this page could not be loaded in this update. They return with the next one.</p></>;
+  if (page.slug === BREAD_SLUG) return <BreadInsight page={page} />;
   if (page.slug === JUICE_SLUG) return <JuiceInsight page={page} />;
   if (page.slug === MENU_SLUG) return <MenuInsight page={page} />;
   if (page.slug === PROTEIN_SLUG) return <ProteinInsight page={page} />;
