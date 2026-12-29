@@ -61,7 +61,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,su
 .evidence-dialog summary{cursor:pointer;font-size:16px;color:var(--dk-link);margin-bottom:8px}.evidence-dialog details{margin:16px 0}
 
 /* Landing page: title block, one finding, a 3x2 grid of aligned panels, then full-width tables */
-.title-block{margin-bottom:40px}.title-block .lede{margin-bottom:6px}.title-block .dk-hint{margin:0}.title-block .lede+.lede{margin-top:15px}
+.title-block{margin-bottom:40px}.title-block .lede{margin-bottom:6px}.title-block .dk-hint{margin:0}
 /* 340px columns: two across the 960px page, since a 27px price range does not fit a third of it. */
 .board{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(340px,100%),1fr));gap:12px}
 .panel{background:var(--gov-grey-bg);padding:20px 25px 20px;display:grid;grid-template-rows:auto auto auto;row-gap:10px;min-width:0}
