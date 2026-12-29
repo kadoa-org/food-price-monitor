@@ -354,7 +354,7 @@ const PROPER_NAMES = ['alabama', 'arizona', 'arkansas', 'california', 'colorado'
   'ambrosia', 'braeburn', 'cortland', 'cosmic crisp', 'empire', 'envy', 'fuji', 'gala', 'golden delicious', 'granny smith', 'honeycrisp', 'jonagold', 'mcintosh', 'pink lady', 'red delicious', 'bartlett', 'bosc', 'comice', "d'anjou", 'burbank', 'norkotah', 'hass', 'maradol', 'tommy atkins', 'ataulfo', 'navel', 'valencia', 'minneola', 'murcott'];
 const NAME_WORDS = new RegExp(`\\b(${[...PROPER_NAMES].sort((a, b) => b.length - a.length).join('|')})(s?)\\b`, 'g');
 const toneHeadline = (t) => t.replace(/[,;.]?\s*(and )?(all )?others? (about |generally |mostly )?steady$/, '').replace(/\s{2,}/g, ' ')
-  .replace(NAME_WORDS, (m) => m.replace(/(^|[\s'])([a-z])/g, (x, a, b) => a + b.toUpperCase())).replace(/\b(ny|nj|pa|wa|ca|fl|mi|mn|wi|nc|tx)\b/g, (m) => m.toUpperCase()).replace(/\bu\.?s\.? ?one\b/g, 'U.S. One').replace(/\bsize ([ab])\b/g, (m, x) => `size ${x.toUpperCase()}`);
+  .replace(NAME_WORDS, (m) => m.replace(/(^|[\s'])([a-z])/g, (x, a, b) => a + b.toUpperCase())).replace(/\b(ny|nj|pa|wa|ca|fl|mi|mn|wi|nc|tx)\b/g, (m) => m.toUpperCase()).replace(/\bu\.?s\.? ?one\b/g, 'U.S. One').replace(/\bu\.s\./g, 'U.S.').replace(/\bsize ([ab])( and [ab])?\b/g, (m) => m.replace(/\b[ab]\b/g, (x) => x.toUpperCase()));
 export function usdaNews(rows, family, cutoff, sourceUrl) {
   // A terminal market report carries one tone comment for the whole market, so its rows group by market; the origin
   // in `district` is where the produce came from, not a reporting place. Shipping point reports are written per

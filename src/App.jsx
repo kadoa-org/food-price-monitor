@@ -7,7 +7,7 @@ import { NATIONAL_SOURCE } from './national.mjs';
 import PriceChart from './PriceChart';
 import ComparisonChart, { COMPARISON_COLOURS } from './ComparisonChart';
 import { ChangeTag, ChartCard, FilterSelect, KeyFigures, SectionHeading, ShowMore } from './Figures';
-import BandChart from './BandChart';
+import LineChart from './LineChart';
 import { StapleChart, StapleRanking, monthTime, stapleScales } from './StaplesChart';
 import EvidenceDialog from './EvidenceDialog';
 import AboutPage from './AboutPage';
@@ -52,52 +52,10 @@ export function Shell({ page, children }) {
 export function Loading({ error = false }) {
   return <Shell><div role={error ? 'alert' : 'status'}>{error ? 'This page could not be loaded. Check the address or return to the overview.' : 'Loading food prices…'}</div>{error ? <p><a href={HOME}>Return to the overview</a></p> : <div className="skeleton" aria-hidden="true"><div className="skeleton-title" /><div className="skeleton-line" /><div className="skeleton-chart" /></div>}</Shell>;
 }
-function Panel({ f, common }) {
-  const b = f.benchmark; const start = addDays(common.lastDate, -365);
-  return <article className="panel">
-    <div className="panel-head">
-      <div><a href={url(f.summary.slug)}>{f.summary.name}</a><span className="panel-market">{shortMarket(b.market, b.stage)}</span></div>
-      {b.yearAgo && <div className="panel-delta" title={`A year earlier: ${quote(b.yearAgo)}, ${dateLabel(b.yearAgo.date)}`}><ChangeTag value={b.yearChange} /><span className="panel-market">past year</span></div>}
-    </div>
-    <div className="panel-price"><span className="panel-value">{quote(b.per?.price ?? b.latest)}</span><span className="panel-sub">{b.per?.label ?? unitLabel(b.package, b.sold)}</span></div>
-    {/* Plotted as the change from the year-ago quote the tag above compares against, so the line ends where the tag says. */}
-    <BandChart rows={b.sparkline} startDate={start} endDate={common.lastDate} name={f.summary.name.toLowerCase()} base={b.yearAgo ? midpoint(b.yearAgo) : null} />
-  </article>;
-}
 function Change({ value }) {
   if (value === null || value === undefined) return <span className="dk-hint">No comparison</span>;
   const dir = value > 0 ? 'up' : value < 0 ? 'down' : '';
   return <span className={`change change--${dir}`}>{dir && <span className={`tri ${dir === 'down' ? 'tri--down' : ''}`} aria-hidden="true" />}{pctLabel(value)}</span>;
-}
-// One full-width table, sorted by change, so the biggest rise is the first row and the biggest fall the last. Every
-// row holds the same six facts on one or two lines, so rows share a height and the eye can run down each column.
-function MoversTable({ movers }) {
-  const rows = [...movers.rising, ...movers.falling].sort((a, b) => b.weekChange - a.weekChange);
-  const columns = [
-    { key: 'name', header: 'Food', render: (r) => <><a className="cell-link" href={url(r.slug)}>{r.name}</a><span className="cell-note">{shortMarket(r.market, r.stage)}</span></> },
-    { key: 'weekAgo', header: 'Last week', align: 'right', hideBelow: 'sm', render: (r) => <span className="cell-nowrap">{quote(r.weekAgo)}</span> },
-    { key: 'latest', header: 'This week', align: 'right', render: (r) => <><span className="cell-nowrap">{quote(r.latest)}</span><span className="cell-note">{r.unit}</span></> },
-    { key: 'weekChange', header: 'Change', align: 'right', render: (r) => <Change value={r.weekChange} /> },
-  ];
-  return <DataTable rows={rows} columns={columns} rowKey={(r) => r.slug} empty="No benchmark moved this week." />;
-}
-// The home page headlines: what shoppers pay against a year earlier, and the two foods that moved most. Foods lead and
-// percentages follow, because a reader remembers "coffee rose" and not "24 per cent". Wholesale prices swing far more and
-// have their own section below.
-function HomeHeadlines({ store }) {
-  if (!store) return null;
-  const { rose, fell, total, riser, faller } = store, month = monthLabel(store.month), share = rose / total;
-  // Within five points of even is called mixed: a 52 to 48 split is not a direction.
-  const direction = share >= 0.55 ? 'Mostly higher' : share <= 0.45 ? 'Mostly lower' : 'Mixed';
-  const mover = (m, label) => m && { label, title: `BLS average store price, year to ${month}`, value: <a href={url(m.slug)}>{m.name}</a>, note: <ChangeTag value={m.change} size="small" /> };
-  return <KeyFigures
-    context={`US store prices in ${month}, against a year earlier.`}
-    items={[
-      { label: 'Store prices, past year', title: `${total} foods with a BLS average price in ${month} and a year earlier`, value: direction, note: `${rose} foods up, ${fell} down` },
-      mover(riser, 'Largest rise, 1 year'),
-      mover(faller, 'Largest fall, 1 year'),
-    ]}
-  />;
 }
 // Grocery staples on their own, because they run on a different clock: BLS publishes store prices monthly. They are
 // charted as the change since August 2019, before the pandemic moved food prices, because a year-on-year figure
@@ -138,31 +96,53 @@ function Staples({ staples }) {
     footer={<p className="chart-note">Source: <a href="https://www.bls.gov/cpi/factsheets/average-prices.htm" target="_blank" rel="noreferrer">BLS average prices</a>, US city average.</p>}
   />;
 }
+// A food on the overview: its linked name, what the price is and its date, the price with its change, and its line since
+// 2019. Every market and product is on the page the name links to.
+function FoodCard({ name, href, desc, value, change, points, monthly = false }) {
+  return <li className="topic-card">
+    <h3 className="topic-card__title"><a href={href}>{name}</a></h3>
+    <p className="topic-card__desc">{desc}</p>
+    <p className="topic-card__figure">{value} {typeof change === 'number' && <><ChangeTag value={change} size="small" /> <span className="topic-card__note">on a year ago</span></>}</p>
+    <LineChart compact monthly={monthly} series={[{ label: name, points }]} format={(v) => money(v)} gapDays={monthly ? 70 : 35} ticks={3} label={`${name} since ${points[0][0].slice(0, 4)}. ${desc} ${value}.`} />
+  </li>;
+}
+// The foods that moved most, as tall as the cards beside it.
+function MovesCard({ title, desc, groups, rows }) {
+  return <li className="topic-card topic-card--tall" style={{ '--card-rows': rows }}>
+    <h3 className="topic-card__title">{title}</h3>
+    <p className="topic-card__desc">{desc}</p>
+    {groups.filter((g) => g.items.length > 0).map((g) => <React.Fragment key={g.label}><h4>{g.label}</h4><ul className="topic-card__list">{g.items.map((r) => <li key={r.slug}><span><a href={url(r.slug)}>{r.name}</a>{r.note && <span className="cell-note">{r.note}</span>}</span><Change value={r.change} /></li>)}</ul></React.Fragment>)}
+  </li>;
+}
+const TopicSection = ({ title, href, children }) => <section className="topic-section"><h2>{href ? <a href={href}>{title}</a> : title}</h2>{children}</section>;
 function Overview({ page }) {
-  const { common, featured, ads, breadth } = page;
-  const panels = [...featured].sort((a, b) => (b.benchmark.yearChange ?? -Infinity) - (a.benchmark.yearChange ?? -Infinity));
-  const adColumns = [
-    { key: 'name', header: 'Food', render: (r) => <><a className="cell-link" href={url(r.slug)}>{r.name}</a><span className="cell-note">{r.product.toLowerCase() === r.name.toLowerCase() ? '' : r.product}</span></> },
-    { key: 'price', header: 'Ad price', align: 'right', render: (r) => <><span className="cell-nowrap">{money(r.price)}</span><span className="cell-note">{r.unit}</span></> },
-    { key: 'yearChange', header: 'Change, 1 year', align: 'right', render: (r) => <Change value={r.yearChange} /> },
-    { key: 'stores', header: 'Stores', align: 'right', hideBelow: 'sm', render: (r) => (r.stores === null ? '' : number(r.stores)) },
-  ];
+  const { featured, ads, breadth, movers } = page, { staples, store } = breadth;
+  const byName = (rows) => [...rows].sort((a, b) => a.name.localeCompare(b.name));
+  const wholesale = [...featured].sort((a, b) => a.summary.name.localeCompare(b.summary.name));
+  const weekly = (rows) => rows.map((r) => ({ slug: r.slug, name: r.name, change: r.weekChange, note: shortMarket(r.market, r.stage) }));
   return <>
     <div className="title-block"><h1 className="dk-h1">US Food Price Monitor</h1><p className="lede">US food prices in stores, grocery ads and wholesale markets, from USDA and BLS.</p></div>
-    <HomeHeadlines store={breadth.store} />
-    <Staples staples={breadth.staples} />
-    {ads.rows.length > 0 && <Section title="Grocery ad prices" hint={`Average US supermarket ad prices in the week to ${dateLabel(ads.week)}, for the most advertised foods.`} right={<a href={`${BASE}/retail`}>All items and regions</a>}>
-      <DataTable rows={ads.rows} columns={adColumns} rowKey={(r) => r.slug} />
-    </Section>}
-    <section className="benchmarks">
-      <SectionHeading description={`Median of US cities, or one named market, each against a year earlier. Of ${number(breadth.total)} foods, ${breadth.rose} rose and ${breadth.fell} fell over the past 4 weeks.`} date={`Up to and including ${dateLabel(common.lastDate)}`}>Wholesale prices</SectionHeading>
-      <div className="board">{panels.map((f) => <Panel key={f.summary.slug} f={f} common={common} />)}</div>
-      <p className="benchmarks__more"><a href={`${BASE}/commodities`}>All commodities</a></p>
-    </section>
-    {page.movers && (page.movers.rising.length > 0 || page.movers.falling.length > 0) && <Section title="Largest wholesale moves this week" hint="Compared with a week earlier.">
-      <MoversTable movers={page.movers} />
-    </Section>}
-    <Section title="Market news"><NewsList items={page.news.slice(0, 6)} compact /></Section>
+    {staples && <TopicSection title="Store prices" href={`${BASE}/retail`}>
+      <ul className="topic-cards">
+        {store && <MovesCard rows={2} title="Largest changes in a year" desc={`Average store prices, ${monthLabel(store.month)}. ${store.rose} foods up, ${store.fell} down.`} groups={[{ label: 'Up', items: breadth.movers.up }, { label: 'Down', items: [...breadth.movers.down].reverse() }]} />}
+        {byName(staples.items).map((r) => <FoodCard key={r.name} name={r.name} href={r.seriesId ? `${url(r.slug)}?series=${r.seriesId}` : url(r.slug)} desc={`Average per ${stapleUnit(r.unit)}, ${monthLabel(staples.month)}.`} value={money(r.price)} change={r.yearChange} points={r.points.map(([m, , price]) => [`${m}-01`, price])} monthly />)}
+      </ul>
+    </TopicSection>}
+    {ads.rows.length > 0 && <TopicSection title="Grocery ads" href={`${BASE}/retail#ads`}>
+      <ul className="topic-cards">
+        {byName(ads.rows).map((r) => <FoodCard key={r.slug} name={r.name} href={url(r.slug)} desc={`Average ad price ${r.unit}, week to ${dateLabel(r.date)}.`} value={money(r.price)} change={r.yearChange} points={r.points} />)}
+      </ul>
+    </TopicSection>}
+    <TopicSection title="Wholesale prices" href={`${BASE}/commodities`}>
+      <ul className="topic-cards">
+        {movers && <MovesCard rows={3} title="Largest moves this week" desc="Wholesale prices, against a week earlier." groups={[{ label: 'Up', items: weekly(movers.rising) }, { label: 'Down', items: weekly(movers.falling) }]} />}
+        {wholesale.map(({ summary, benchmark: b, points }) => <FoodCard key={summary.slug} name={summary.name} href={url(summary.slug)} desc={`${shortMarket(b.market, b.stage)}, ${b.per?.label ?? unitLabel(b.package, b.sold)}, ${dateLabel(b.latest.date)}.`} value={quote(b.per?.price ?? b.latest)} change={b.yearAgo ? b.yearChange : null} points={points} />)}
+      </ul>
+    </TopicSection>
+    <TopicSection title="Market news"><NewsList items={page.news.slice(0, 6)} compact /></TopicSection>
+    <TopicSection title="Latest insights" href={`${BASE}/insights`}>
+      <ul className="topic-cards">{page.insights.map((i) => <li className="topic-card" key={i.slug}><h3 className="topic-card__title"><a href={`${BASE}/insights/${i.slug}`}>{i.title}</a></h3><p className="topic-card__desc">{i.summary}</p></li>)}</ul>
+    </TopicSection>
   </>;
 }
 function NewsList({ items, showFamilies = false, showNotes = false, compact = false }) {
@@ -412,10 +392,12 @@ function Retail({ page }) {
     { key: 'stores', header: 'Stores', align: 'right', hideBelow: 'sm', render: (r) => (r.stores === null ? '' : number(r.stores)) },
   ];
   return <>
-    <div className="hero"><div><h1 className="dk-h1">Retail prices</h1><p className="lede">Sale prices in US supermarket weekly ads, averaged across stores, from USDA's survey of the major grocery chains.</p>{page.week && <p className="dk-hint">Week ending {dateLabel(page.week)}.</p>}</div></div>
+    <div className="hero"><div><h1 className="dk-h1">Retail prices</h1><p className="lede">Average US store prices from BLS, and sale prices in supermarket weekly ads from USDA.</p></div></div>
+    <Staples staples={page.staples} />
+    <h2 className="retail-ads" id="ads">Grocery ad prices</h2>
     <div className="filters filters--single"><label>Region<select value={region} onChange={(e) => setRegion(e.target.value)}>{page.regions.map((r) => <option key={r}>{r}</option>)}</select></label></div>
-    <Section title={`${region}`} hint={`${number(rows.length)} items advertised this week.${few ? ` The ${number(few)} advertised by few stores (under ${region === 'National' ? '500' : '100'}) come last, without a change.` : ''}`}>
-      <DataTable rows={sorted} columns={columns} rowKey={(r) => r.id} sort={sort} onSort={(key) => setSort((s) => ({ key, dir: s.key === key && s.dir === 'desc' ? 'asc' : 'desc' }))} empty="Nothing advertised in this region this week." />
+    <Section title={`${region}`} hint={`${number(rows.length)} items advertised${page.week ? ` in the week to ${dateLabel(page.week)}` : ' this week'}.${few ? ` The ${number(few)} advertised by few stores (under ${region === 'National' ? '500' : '100'}) come last, without a change.` : ''}`}>
+      <ShowMore key={region} total={sorted.length} initial={25} noun="items">{(n) => <DataTable rows={sorted.slice(0, n)} columns={columns} rowKey={(r) => r.id} sort={sort} onSort={(key) => setSort((s) => ({ key, dir: s.key === key && s.dir === 'desc' ? 'asc' : 'desc' }))} empty="Nothing advertised in this region this week." />}</ShowMore>
     </Section>
   </>;
 }

@@ -11,7 +11,7 @@ import { HALLOWEEN_TITLE, buildHalloween, halloweenCsv } from '../src/halloween.
 import { COST_FILES, FRED_SERIES, buildCandyCosts, candyCostsCsv, parseFred } from '../src/candyCosts.mjs';
 import { ALL_ITEMS, FOOD_AT_HOME, FOOD_INFLATION_FILES, FOOD_INFLATION_FOODS, FOOD_INFLATION_SLUG, GROCERY_STRATA, MIX_PAIRS, buildFoodInflation, foodInflationCsv, foodInflationHeadline } from '../src/foodInflation.mjs';
 import { GROCERY_CATEGORIES, GROCERY_FILES, GROCERY_FOODS, GROCERY_INDEXES, buildGroceries, category, groceriesCsv, groceryHeadline, longMonth } from '../src/groceries.mjs';
-import { BASE, addDays, curated, familyFor, marketKey, newsFamilies, groupSeries, markonNews, movers, nearest, priced, reports, summarize, usdaNews, isRetail, unitLabel, quoteShort } from '../src/model.mjs';
+import { midpoint, BASE, addDays, curated, familyFor, marketKey, newsFamilies, groupSeries, markonNews, movers, nearest, priced, reports, summarize, usdaNews, isRetail, unitLabel, quoteShort } from '../src/model.mjs';
 import { HEADLINES, headlineOf, isIndexable, perUnit, perUnitLabel, perUnitQuote, pickHeadline, pickStore } from '../src/headline.mjs';
 import { cityRows, nationalAd, pickNational } from '../src/national.mjs';
 import { existsSync } from 'node:fs';
@@ -348,7 +348,7 @@ for (const family of families) {
   const national = pickNational(family.slug, groups, benchmark, asOf, (g) => createHash('sha256').update(`national/${family.slug}/${g.product}/${g.package}/${g.sold ?? ''}`).digest('hex'));
   const usMedian = national?.series ?? null, usAd = nationalAd(family.slug, ads, asOf);
   if (usMedian) { const body = seriesFile(usMedian); usMedian.v = version(body); await writeFile(join(data, 'series', `${usMedian.id}.${usMedian.v}.json`), body); }
-  const offered = [...wholesale, ...[storeHeadline && store, usMedian, usAd].filter((s) => s && !wholesale.includes(s))];
+  const offered = [...wholesale, ...[storeHeadline && store, usMedian, usAd].filter((s) => s && !wholesale.some((w) => w.id === s.id))];
   const ownStore = storeHeadline && store;
   const opening = ownStore || usAd || usMedian || benchmark;
   const headlines = { trade: null, ad: null, store: storeHeadline, ...(leadHeadline ? { [leadHeadline.kind]: leadHeadline } : {}), ...(usMedian ? { trade: headlineOf(usMedian, asOf) } : {}), ...(usAd ? { ad: headlineOf(usAd, asOf) } : {}) };
@@ -362,7 +362,9 @@ for (const family of families) {
   summaries.push(summary);
   const wholesalePrice = usMedian ?? benchmark, bench = summarize(wholesalePrice), openingHeadline = headlineOf(opening, asOf), shown = summarize(opening);
   const entry = { summary, benchmark: { ...meta(wholesalePrice), retail: wholesalePrice.retail, per: headlineOf(wholesalePrice, asOf)?.per ?? null, ...bench, latest: compact(bench.latest), monthAgo: bench.monthAgo && compact(bench.monthAgo), yearAgo: bench.yearAgo && compact(bench.yearAgo), yearLow: bench.yearLow && compact(bench.yearLow), yearHigh: bench.yearHigh && compact(bench.yearHigh) } };
-  if (!family.auto && family.featured !== false) featured.push(entry);
+  // One price a week since 2019 for the line on an overview card, in the unit the card quotes.
+  const cardPoints = (x, per) => { const weeks = new Map(); for (const r of x.observations) { const v = midpoint((per && perUnitQuote(r, per)) || r); if (r.date >= '2019-01-01' && typeof v === 'number') weeks.set(Math.floor(Date.parse(r.date) / 604_800_000), [r.date, Number(v.toFixed(3))]); } return [...weeks.values()].sort((a, b) => a[0].localeCompare(b[0])); };
+  if (!family.auto && family.featured !== false) featured.push({ ...entry, points: cardPoints(wholesalePrice, perUnit(wholesalePrice)) });
   // Counts and movers are about wholesale prices of the past weeks: no store prices, no ads, nothing out of season.
   const isLive = leadHeadline?.kind === 'trade' && leadHeadline.status === 'current';
   if (isLive) basket.push({ ...benchmark, family: family.name });
@@ -375,7 +377,7 @@ for (const family of families) {
   }
   // A store price borrowed from another food's page is counted there.
   if (store && groups.includes(store)) { const x = summarize(store); storeRows.push({ slug: family.slug, name: family.name, date: x.latest.date, change: typeof x.yearChange === 'number' ? x.yearChange : null }); }
-  if (usAd) { const x = summarize(usAd), h = headlines.ad; adRows.push({ slug: family.slug, name: family.name, product: usAd.product, date: h.date, price: (h.per?.price ?? h.price).advertised_average, unit: h.per?.label ?? h.unit, yearChange: x.yearChange ?? null, stores: x.latest.evidence?.store_count ?? null }); }
+  if (usAd) { const x = summarize(usAd), h = headlines.ad; adRows.push({ slug: family.slug, name: family.name, product: usAd.product, date: h.date, price: (h.per?.price ?? h.price).advertised_average, unit: h.per?.label ?? h.unit, yearChange: x.yearChange ?? null, stores: x.latest.evidence?.store_count ?? null, points: cardPoints(usAd, perUnit(usAd)) }); }
   index.push({ slug: family.slug, name: family.name, curated: !family.auto, product: opening.product, market: opening.market, stage: opening.stage, package: opening.package, sold: opening.sold, source_id: opening.source_id, status: openingHeadline?.status ?? null, per: openingHeadline?.per ?? null, latest: compact(shown.latest), yearAgo: shown.yearAgo && compact(shown.yearAgo), yearChange: shown.yearChange, matches: family.matches });
   await writeFile(join(data, 'commodity', `${family.slug}.json`), JSON.stringify({ kind: 'commodity', key: `commodity/${family.slug}`, title: `${family.singular} prices`, summary, headlines, ...(prices ? { prices, cities, cityQuote: leadHeadline } : {}), series: offered.filter((x) => marketKey(x) === marketKey(opening)).map(meta), seriesTotal: offered.length, initialSeriesId: opening.id, initialDimensions: opening.dimensions, initialReportTitle: opening.latest.evidence?.report_title ?? null, initialObservations: compactAll(opening.observations), comparison, common }));
   // The full product list loads after first paint; potatoes alone has close to 4,000 products.
@@ -498,8 +500,11 @@ const { base: indexBase, points: indexPoints } = buildIndex(basket, { weights: W
 const unweightedPoints = buildIndex(basket).points;
 const priceIndex = { base: indexBase, weights: WEIGHTS_SOURCE, summary: indexSummary(indexPoints), points: indexPoints.slice(-105), unweighted: unweightedPoints.slice(-105) };
 console.error(JSON.stringify({ step: 'index', base: indexBase, weeks: indexPoints.length, latest: priceIndex.summary }));
-await writeFile(join(data, 'home.json'), JSON.stringify({ kind: 'home', key: 'home', title: 'US Food Price Monitor', common, breadth, index: priceIndex, featured, movers: movers(moverCandidates, lastDate), ads: { week: retailWeek, rows: adRows.sort((a, b) => (b.stores ?? 0) - (a.stores ?? 0)).slice(0, 10) }, news: sortFeed([...sortFeed(feed.filter((i, n) => i.source === 'Markon' && feed.findIndex((x) => x.title === i.title && x.date === i.date) === n)).slice(0, 3), ...sortFeed(feed.filter((i) => i.source === 'USDA')).slice(0, 3)]).map(({ notes, ...i }) => i) }));
-await writeFile(join(data, 'retail.json'), JSON.stringify({ kind: 'retail', key: 'retail', title: 'Retail prices', common, week: retailWeek, regions, rows: currentRetail }));
+// The store prices that moved most over the year, five each way.
+const storeRanked = storeRows.filter((r) => r.date === breadth.store?.month && r.change !== null).sort((a, b) => b.change - a.change);
+const storeMovers = { up: storeRanked.filter((r) => r.change > 0).slice(0, 5), down: storeRanked.filter((r) => r.change < 0).slice(-5) };
+await writeFile(join(data, 'home.json'), JSON.stringify({ kind: 'home', key: 'home', title: 'US Food Price Monitor', common, breadth: { ...breadth, staples: breadth.staples && { ...breadth.staples, ranking: undefined }, movers: storeMovers }, index: priceIndex, featured: featured.map(({ benchmark: { sparkline, ...benchmark }, ...f }) => ({ ...f, benchmark })), insights: INSIGHTS.slice(0, 3).map(({ slug, title, summary }) => ({ slug, title, summary })), movers: movers(moverCandidates, lastDate), ads: { week: retailWeek, rows: adRows.sort((a, b) => (b.stores ?? 0) - (a.stores ?? 0)).slice(0, 6) }, news: sortFeed([...sortFeed(feed.filter((i, n) => i.source === 'Markon' && feed.findIndex((x) => x.title === i.title && x.date === i.date) === n)).slice(0, 3), ...sortFeed(feed.filter((i) => i.source === 'USDA')).slice(0, 3)]).map(({ notes, ...i }) => i) }));
+await writeFile(join(data, 'retail.json'), JSON.stringify({ kind: 'retail', key: 'retail', title: 'Retail prices', common, staples: breadth.staples, week: retailWeek, regions, rows: currentRetail }));
 const sources = manifest.sources.map((s) => ({ ...s, ...(reports[s.source_id] ?? { name: s.source_id, stage: 'Unknown', cadence: 'Unknown' }), reportId: s.source_id.replace('usda-', ''), commodities: s.commodities.length }));
 await writeFile(join(data, 'about.json'), JSON.stringify({ kind: 'about', key: 'about', title: 'About the data', common, sources, commodityCount: families.length, commodities: summaries.filter((c) => c.curated) }));
 await writeFile(join(data, 'commodities.json'), JSON.stringify({ kind: 'commodities', key: 'commodities', title: 'Commodities', common, items: index }));

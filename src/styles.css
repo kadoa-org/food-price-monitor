@@ -408,3 +408,22 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,su
 @media (max-width:760px){.juice-trio{grid-template-columns:minmax(0,1fr)}.chart--candy.chart--third{--chart-height:200px}}
 .cell-note--phone{display:none}
 @media (max-width:640px){.cell-note--phone{display:block}}
+/* Overview: a section for each kind of price, with a bordered card for each food. */
+.topic-section{margin:0 0 50px;padding:0 0 10px}.topic-section+.topic-section{border-top:1px solid var(--gov-border,#b1b4b6);padding-top:40px}
+.topic-section>h2,.retail-ads{font-size:36px;line-height:1.1;font-weight:700;margin:0 0 20px}.topic-section>h2 a{color:inherit;text-underline-offset:5px;text-decoration-thickness:1px}
+.topic-cards{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}
+.topic-card{border:1px solid var(--gov-border,#b1b4b6);padding:16px 18px 12px;display:flex;flex-direction:column;gap:4px;min-width:0}
+.topic-card__title{font-size:21px;line-height:1.25;font-weight:700;margin:0}.topic-card__title a{text-underline-offset:3px}
+.topic-card__desc{margin:0;font-size:16px;color:var(--gov-secondary)}
+.topic-card__figure{margin:4px 0;font-size:27px;font-weight:700;font-variant-numeric:tabular-nums;display:flex;align-items:center;gap:8px;flex-wrap:wrap}.topic-card__note{font-size:16px;font-weight:400;color:var(--gov-secondary)}
+.topic-card .chart{margin-top:auto}
+.topic-card--tall{grid-row:span var(--card-rows,2)}.topic-card h4{font-size:16px;font-weight:700;margin:14px 0 4px}
+.topic-card__list{list-style:none;margin:0;padding:0;font-size:16px}.topic-card__list>li{display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-top:1px solid #dfe2e4}
+@media (max-width:900px){.topic-cards{grid-template-columns:repeat(2,minmax(0,1fr))}}
+/* On a phone each food is one row, name left and price right. Its line is one tap away, so the page stays a short scroll. */
+@media (max-width:640px){.topic-section>h2,.retail-ads{font-size:27px}.topic-cards{grid-template-columns:1fr;gap:12px}.topic-card{padding:12px 15px}.topic-card .chart{display:none}.topic-card--tall{grid-row:auto}}
+@media (max-width:640px){.topic-cards{gap:0}.topic-card{border-width:1px 0 0;padding:12px 0}.topic-card:last-child{border-bottom-width:1px}
+  .topic-card:has(.topic-card__figure){display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:14px;row-gap:0;align-content:start}
+  .topic-card__title{font-size:19px}.topic-card:has(.topic-card__figure) .topic-card__title,.topic-card:has(.topic-card__figure) .topic-card__desc{grid-column:1}
+  .topic-card__figure{grid-column:2;grid-row:1/3;max-width:155px;margin:0;font-size:21px;justify-content:flex-end;align-content:start;gap:2px 6px}
+  .topic-card__note{white-space:nowrap}}
