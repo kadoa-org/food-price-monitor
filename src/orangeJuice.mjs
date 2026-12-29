@@ -1,9 +1,15 @@
 // Orange juice: Florida's orange harvest, where US juice comes from, and what it costs in stores and on the commodity
 // market. orangeJuice.json is built by scripts/orangeJuice.mjs from USDA, Florida Department of Citrus, BLS and IMF data.
+import formerGroves from './formerGroves.json' with { type: 'json' };
+
 export const JUICE_SLUG = 'us-orange-production';
 export const JUICE_TITLE = "Florida's orange harvest is down 95% since 2004";
 export const JUICE_COLOURS = { juice: '#D55E00', other: '#0072B2', grey: '#6f777b' };
 const BASE_YEAR = '2019';
+// What the land that was a citrus grove on 2004 maps is used for on the latest ones, with each use's share of the lost acres.
+// Method: 2004 citrus polygons of the three water districts, merged where they overlap, laid over the 2020-23 state land
+// use map on a 30 m grid.
+export const FORMER_GROVES = { ...formerGroves, uses: formerGroves.uses.map((u) => ({ ...u, share: (u.acres / formerGroves.lostAcres) * 100 })) };
 
 // A season runs from fall to summer and is written 2025–26. Charts place it at the year it ends.
 export const season = (year) => `${year}–${String((year + 1) % 100).padStart(2, '0')}`;
@@ -45,6 +51,7 @@ export function juiceCsv(j) {
     ...j.prices.can.map(([m, v]) => ['Store price, frozen orange juice concentrate', m, v, 'dollars per 16 ounces']),
     ...j.prices.oranges.map(([m, v]) => ['Store price, navel oranges', m, v, 'dollars per pound']),
     ...j.prices.market.map(([m, v]) => ['Commodity market price, orange juice', m, v, 'dollars per pound']),
+    ...FORMER_GROVES.uses.map((u) => [`Former citrus groves, ${u.name.toLowerCase()}`, FORMER_GROVES.mapYears, u.acres, 'acres']),
   ];
   return `measure,period,value,unit\n${rows.map(([name, ...rest]) => [`"${name}"`, ...rest].join(',')).join('\n')}\n`;
 }

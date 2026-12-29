@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test';
 import stored from '../src/orangeJuice.json';
-import { JUICE_TITLE, buildJuice, juiceCsv, season } from '../src/orangeJuice.mjs';
+import { FORMER_GROVES, JUICE_TITLE, buildJuice, juiceCsv, season } from '../src/orangeJuice.mjs';
 
 const j = buildJuice(stored);
 
@@ -25,8 +25,12 @@ test('compares each price with its 2019 average', () => {
   expect(year.reduce((a, b) => a + b, 0)).toBeCloseTo(0, 6);
   expect(j.can.latest.change).toBeCloseTo(100.2, 1);
 });
+test('the uses of the former groves add up to the acres lost', () => {
+  const total = FORMER_GROVES.uses.reduce((sum, u) => sum + u.acres, 0);
+  expect(Math.abs(total - FORMER_GROVES.lostAcres)).toBeLessThanOrEqual(200);
+});
 test('the download holds every series', () => {
   const lines = juiceCsv(j).trim().split('\n');
-  expect(lines).toHaveLength(1 + j.harvest.length * 7 + j.supply.length * 3 + j.retail.length * 4 + stored.can.length + stored.oranges.length + stored.market.length);
+  expect(lines).toHaveLength(1 + j.harvest.length * 7 + j.supply.length * 3 + j.retail.length * 4 + stored.can.length + stored.oranges.length + stored.market.length + FORMER_GROVES.uses.length);
   expect(lines[0].split(',')).toHaveLength(4);
 });
