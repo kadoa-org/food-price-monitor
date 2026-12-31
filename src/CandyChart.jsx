@@ -13,7 +13,7 @@ const onePlace = (v) => `${v > 0 ? '+' : v < 0 ? '\u2212' : ''}${Math.abs(v).toF
 const time = (ym) => Date.UTC(Number(ym.slice(0, 4)), Number(ym.slice(5, 7)) - 1, 1);
 
 // Percent change since a common month, one line per series. `lines` is [{ key, label, points: [[month, pct|null]] }],
-// with an optional `colour` and `dashed` for lines outside the candy palette. `value` formats ticks and the tooltip and
+// with an optional `colour` and `dashed` for lines outside the candy palette, and `stepped` for a rate that holds until it is changed. `value` formats ticks and the tooltip and
 // `steps` the gridline steps, so the same chart can show prices in dollars or cents instead of percent changes.
 // BLS skipped October 2025 in the federal shutdown; a single missing month is joined straight across, as the note
 // under the chart says, and a longer stretch breaks the line.
@@ -30,7 +30,7 @@ export function CandyLines({ lines, label, value = signedPct, steps = [1, 2, 5, 
       data: withGaps(l.points.filter((p) => p[1] !== null).map(([m, y]) => ({ x: time(m), y, month: m })), 75),
       colour: l.colour ?? CANDY_COLOURS[l.key],
       parsing: false, borderColor: l.colour ?? CANDY_COLOURS[l.key], borderWidth: l.key === 'candy' ? 2.5 : 2, borderDash: (l.dashed ?? l.key === 'all') ? [6, 4] : undefined,
-      pointRadius: 0, pointHoverRadius: 4, pointHitRadius: 12, pointBackgroundColor: l.colour ?? CANDY_COLOURS[l.key], clip: false,
+      stepped: l.stepped ?? false, pointRadius: 0, pointHoverRadius: 4, pointHitRadius: 12, pointBackgroundColor: l.colour ?? CANDY_COLOURS[l.key], clip: false,
     }));
     const chart = new Chart(canvas.current, {
       type: 'line',

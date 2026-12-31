@@ -427,3 +427,10 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,su
   .topic-card__title{font-size:19px}.topic-card:has(.topic-card__figure) .topic-card__title,.topic-card:has(.topic-card__figure) .topic-card__desc{grid-column:1}
   .topic-card__figure{grid-column:2;grid-row:1/3;max-width:155px;margin:0;font-size:21px;justify-content:flex-end;align-content:start;gap:2px 6px}
   .topic-card__note{white-space:nowrap}}
+/* Insight pages: a text section in one reading column. */
+.insight-reasons{max-width:640px;margin-bottom:60px}.insight-reasons p{margin:0;font-size:19px;line-height:1.5}
+.price-bars{display:flex;gap:24px;height:360px;padding:30px 0 0}.price-bars__year{flex:1;display:flex;flex-direction:column;min-width:0}
+.price-bars__pair{flex:1;display:flex;align-items:flex-end;gap:4px;border-bottom:1px solid var(--dk-faint,#b1b4b6)}.price-bars__pair>span{position:relative;flex:1}
+.price-bars b{position:absolute;left:50%;bottom:100%;transform:translateX(-50%);font-size:14px;line-height:22px;font-weight:400;color:var(--dk-ink,#0b0c0c)}
+.price-bars i{font-style:normal}.price-bars__label{padding-top:8px;text-align:center;font-size:14px;color:var(--dk-muted)}.govuk-tabs__panel:has(> .price-bars){min-height:0}
+@media (max-width:640px){.price-bars{gap:10px;height:280px}.price-bars i{display:none}.price-bars__pair{gap:2px}}

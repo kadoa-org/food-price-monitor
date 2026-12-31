@@ -17,6 +17,14 @@ const month = (ym) => `${MONTHS[Number(ym.slice(5, 7)) - 1]} ${ym.slice(0, 4)}`;
 const pct = (v) => `${v > 0 ? '+' : ''}${Math.round(v)}%`;
 
 const builders = {
+  'us-soda-prices': (page) => {
+    const f = page.soda.figures;
+    return {
+      title: page.title, source: 'BLS average prices',
+      key: `Average US store price of a 12-pack of soda, all brands. Past year: ${month(f.from)} to ${month(f.to)}.`,
+      rows: [{ label: String(page.soda.baseYear), value: f.base, text: `$${f.base.toFixed(2)}`, colour: '#a9cbe0' }, { label: 'Past year', value: f.now, text: `$${f.now.toFixed(2)}`, colour: '#0072B2' }],
+    };
+  },
   'wheat-share-of-bread-price': (page) => {
     const { now } = page.bread.figures;
     return {
