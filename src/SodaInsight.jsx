@@ -1,6 +1,6 @@
 import React from 'react';
-import { DataTable } from './kit';
-import { ChartCard, SectionHeading } from './Figures';
+import { AboutData, DataTable, InsightContext } from './kit';
+import { ChartCard } from './Figures';
 import { CandyLines, YearLegend } from './CandyChart';
 import { download, fileUrl, monthLabel } from './model.mjs';
 import { longMonth } from './groceries.mjs';
@@ -100,21 +100,17 @@ export default function SodaInsight({ page }) {
         ]} /> },
       ]}
     />
-    <section className="insight-reasons">
-      <SectionHeading>Why the price on the shelf can look much higher</SectionHeading>
+    <InsightContext title="Why the price on the shelf can look much higher">
       <p>The average counts store brands and sale prices, not just name brands at full price. Stores also sell soda in multi-buy deals. At $11.99 a pack with “buy 3, get 3 free”, six packs cost $35.97, or $6.00 each. A shopper who wants only one pays twice that.</p>
-    </section>
-    <section className="insight-notes">
-      <SectionHeading>About the data</SectionHeading>
-      <ul>
-        <li>Sources: BLS average prices for {external('https://fred.stlouisfed.org/series/APU0000FN1102', '12-packs')} and {external('https://fred.stlouisfed.org/series/APU0000FN1101', '2-liter bottles')}, both published since April 2018, the BLS {external('https://fred.stlouisfed.org/series/CUUR0000SAF11', 'grocery price index')}, and BLS producer prices for {external('https://fred.stlouisfed.org/series/WPU102501', 'aluminum')}, {external('https://fred.stlouisfed.org/series/WPU1031', 'metal cans')}, {external('https://fred.stlouisfed.org/series/PCU326160326160', 'plastic bottles')} and {external('https://fred.stlouisfed.org/series/WPU02540107', 'corn sweeteners')}. Company prices come from {external('https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0000077476&type=10-K', 'PepsiCo’s')} and {external('https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0000021344&type=8-K', 'Coca-Cola’s')} yearly results, and tariff rates from the {external('https://www.congress.gov/crs-product/IN12519', 'Congressional Research Service')}.</li>
-        <li>BLS publishes the can price per 12 ounces. We multiply it by 12 to get a pack.</li>
-        <li>“The past year” is the average of the 12 months from {longMonth(f.from)} to {longMonth(f.to)}. Soda is often cheaper around the holidays, so a single month can mislead.</li>
-        <li>For items sold cheaper in quantity, BLS {external('https://www.bls.gov/opub/hom/homch17_a.htm', 'says')} it uses the price of the first multi-unit offer. Sales tax and card discounts most shoppers don’t use are left out.</li>
-        <li>The mix of brands and stores behind an average price changes over time. BLS’s soft drink index, which adjusts for that, rose 45% from October 2019 to October 2026, against 33% for groceries.</li>
-        <li>The companies’ price figures cover all their drinks, not just soda, and include deals and shifts in what people buy.</li>
-        <li>BLS published no prices for October 2025 because of the government shutdown, so the lines join September to November.</li>
-      </ul>
-    </section>
+    </InsightContext>
+    <AboutData>
+      <li>Sources: BLS average prices for {external('https://fred.stlouisfed.org/series/APU0000FN1102', '12-packs')} and {external('https://fred.stlouisfed.org/series/APU0000FN1101', '2-liter bottles')}, both published since April 2018, the BLS {external('https://fred.stlouisfed.org/series/CUUR0000SAF11', 'grocery price index')}, and BLS producer prices for {external('https://fred.stlouisfed.org/series/WPU102501', 'aluminum')}, {external('https://fred.stlouisfed.org/series/WPU1031', 'metal cans')}, {external('https://fred.stlouisfed.org/series/PCU326160326160', 'plastic bottles')} and {external('https://fred.stlouisfed.org/series/WPU02540107', 'corn sweeteners')}. Company prices come from {external('https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0000077476&type=10-K', 'PepsiCo’s')} and {external('https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0000021344&type=8-K', 'Coca-Cola’s')} yearly results, and tariff rates from the {external('https://www.congress.gov/crs-product/IN12519', 'Congressional Research Service')}.</li>
+      <li>BLS publishes the can price per 12 ounces. We multiply it by 12 to get a pack.</li>
+      <li>“The past year” is the average of the 12 months from {longMonth(f.from)} to {longMonth(f.to)}. Soda is often cheaper around the holidays, so a single month can mislead.</li>
+      <li>For items sold cheaper in quantity, BLS {external('https://www.bls.gov/opub/hom/homch17_a.htm', 'says')} it uses the price of the first multi-unit offer. Sales tax and card discounts most shoppers don’t use are left out.</li>
+      <li>The mix of brands and stores behind an average price changes over time. BLS’s soft drink index, which adjusts for that, rose 45% from October 2019 to October 2026, against 33% for groceries.</li>
+      <li>The companies’ price figures cover all their drinks, not just soda, and include deals and shifts in what people buy.</li>
+      <li>BLS published no prices for October 2025 because of the government shutdown, so the lines join September to November.</li>
+    </AboutData>
   </>;
 }

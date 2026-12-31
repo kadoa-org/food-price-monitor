@@ -319,3 +319,4 @@ export function LiveBadge({ children }) {
   );
 }
 export * from "./about.jsx";
+export * from "./notes.jsx";

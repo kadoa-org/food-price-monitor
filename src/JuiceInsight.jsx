@@ -1,5 +1,5 @@
 import React from 'react';
-import { DataTable } from './kit';
+import { AboutData, DataTable } from './kit';
 import { ChartCard, SectionHeading } from './Figures';
 import { CandyLines, YearLegend, YearLines } from './CandyChart';
 import { download, fileUrl, monthLabel } from './model.mjs';
@@ -156,19 +156,16 @@ export default function JuiceInsight({ page }) {
         ]} /> },
       ]}
     />
-    <section className="insight-notes">
-      <SectionHeading>About the data</SectionHeading>
-      <ul>
-        <li>Sources: USDA {external('https://www.ers.usda.gov/data-products/fruit-and-tree-nuts-data/fruit-and-tree-nuts-yearbook-tables', 'fruit yearbook')} for the harvest and juice supply, the Florida Department of Citrus {external('https://www.floridacitrus.org/grower/wp-content/uploads/sites/6/2026/10/Florida-Citrus-Outlook-2026-27-October-2026.pdf', 'outlook')} for prices per gallon (NielsenIQ), BLS average prices for {external('https://fred.stlouisfed.org/series/APU0000713111', 'frozen juice')} and {external('https://fred.stlouisfed.org/series/APU0000711311', 'navel oranges')}, the BLS {external('https://fred.stlouisfed.org/series/CUUR0000SAF11', 'grocery price index')}, and the IMF {external('https://fred.stlouisfed.org/series/PORANGUSDM', 'orange price')} for the commodity market.</li>
-        <li>More on the causes: USDA on {external('https://www.aphis.usda.gov/plant-pests-diseases/citrus-diseases/citrus-greening-and-asian-citrus-psyllid', 'greening')}, {external('https://www.ers.usda.gov/data-products/charts-of-note/87332', 'Irma')} and {external('https://www.ers.usda.gov/data-products/charts-of-note/112666', 'Milton')}, and the {external('https://www.latimes.com/archives/la-xpm-2006-oct-05-fi-oranges5-story.html', 'LA Times')} on canker.</li>
-        <li>For the former groves, we laid 2004 maps of citrus groves from the {external('https://geo-sfwmd.hub.arcgis.com/datasets/sfwmd::sfwmd-land-cover-land-use-2004-2005/about', 'South Florida')}, {external('https://www.arcgis.com/home/item.html?id=f50ea984c4134f3f998fcfde843fd5a9', 'St. Johns River')} and {external('https://data-swfwmd.opendata.arcgis.com/', 'Southwest Florida')} water districts over the state's latest {external('https://www.arcgis.com/home/item.html?id=15654432dcbe42f3aee173714faca1fc', 'land use map')} and the USGS {external('https://energy.usgs.gov/uspvdb/', 'solar farm database')}. They cover all citrus, not just oranges, and the whole grove, including ditches and tracks. Many more groves have closed since those maps were made.</li>
-        <li>State shares are by weight, because a box of oranges weighs 90 pounds in Florida and 80 in California. Texas, and Arizona until 2008–09, make up the rest.</li>
-        <li>A season runs from fall to the next summer, and {season(f.now.year)} figures are preliminary.</li>
-        <li>Most Florida oranges become juice, while fresh oranges in US stores come mainly from California, which helps explain why the two prices moved apart.</li>
-        <li>Import share is imports divided by imports plus US production. Juice already in storage and exports are left out.</li>
-        <li>Prices per gallon count frozen concentrate as the juice it makes once water is added, and include sales and store brands.</li>
-        <li>Florida's harvest is one of several things behind the price. Brazil supplies most US imports, and its crop matters more to the world market.</li>
-      </ul>
-    </section>
+    <AboutData>
+      <li>Sources: USDA {external('https://www.ers.usda.gov/data-products/fruit-and-tree-nuts-data/fruit-and-tree-nuts-yearbook-tables', 'fruit yearbook')} for the harvest and juice supply, the Florida Department of Citrus {external('https://www.floridacitrus.org/grower/wp-content/uploads/sites/6/2026/10/Florida-Citrus-Outlook-2026-27-October-2026.pdf', 'outlook')} for prices per gallon (NielsenIQ), BLS average prices for {external('https://fred.stlouisfed.org/series/APU0000713111', 'frozen juice')} and {external('https://fred.stlouisfed.org/series/APU0000711311', 'navel oranges')}, the BLS {external('https://fred.stlouisfed.org/series/CUUR0000SAF11', 'grocery price index')}, and the IMF {external('https://fred.stlouisfed.org/series/PORANGUSDM', 'orange price')} for the commodity market.</li>
+      <li>More on the causes: USDA on {external('https://www.aphis.usda.gov/plant-pests-diseases/citrus-diseases/citrus-greening-and-asian-citrus-psyllid', 'greening')}, {external('https://www.ers.usda.gov/data-products/charts-of-note/87332', 'Irma')} and {external('https://www.ers.usda.gov/data-products/charts-of-note/112666', 'Milton')}, and the {external('https://www.latimes.com/archives/la-xpm-2006-oct-05-fi-oranges5-story.html', 'LA Times')} on canker.</li>
+      <li>For the former groves, we laid 2004 maps of citrus groves from the {external('https://geo-sfwmd.hub.arcgis.com/datasets/sfwmd::sfwmd-land-cover-land-use-2004-2005/about', 'South Florida')}, {external('https://www.arcgis.com/home/item.html?id=f50ea984c4134f3f998fcfde843fd5a9', 'St. Johns River')} and {external('https://data-swfwmd.opendata.arcgis.com/', 'Southwest Florida')} water districts over the state's latest {external('https://www.arcgis.com/home/item.html?id=15654432dcbe42f3aee173714faca1fc', 'land use map')} and the USGS {external('https://energy.usgs.gov/uspvdb/', 'solar farm database')}. They cover all citrus, not just oranges, and the whole grove, including ditches and tracks. Many more groves have closed since those maps were made.</li>
+      <li>State shares are by weight, because a box of oranges weighs 90 pounds in Florida and 80 in California. Texas, and Arizona until 2008–09, make up the rest.</li>
+      <li>A season runs from fall to the next summer, and {season(f.now.year)} figures are preliminary.</li>
+      <li>Most Florida oranges become juice, while fresh oranges in US stores come mainly from California, which helps explain why the two prices moved apart.</li>
+      <li>Import share is imports divided by imports plus US production. Juice already in storage and exports are left out.</li>
+      <li>Prices per gallon count frozen concentrate as the juice it makes once water is added, and include sales and store brands.</li>
+      <li>Florida's harvest is one of several things behind the price. Brazil supplies most US imports, and its crop matters more to the world market.</li>
+    </AboutData>
   </>;
 }

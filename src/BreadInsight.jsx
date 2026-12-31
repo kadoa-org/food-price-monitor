@@ -1,6 +1,6 @@
 import React from 'react';
-import { DataTable } from './kit';
-import { ChartCard, SectionHeading } from './Figures';
+import { AboutData, DataTable, InsightContext } from './kit';
+import { ChartCard } from './Figures';
 import { CandyLines, YearLegend, YearLines } from './CandyChart';
 import { download, fileUrl, monthLabel } from './model.mjs';
 import { longMonth } from './groceries.mjs';
@@ -81,21 +81,17 @@ export default function BreadInsight({ page }) {
         ]} /> },
       ]}
     />
-    <section className="juice-why">
-      <SectionHeading>Why cheaper wheat hasn’t made bread cheaper</SectionHeading>
+    <InsightContext title="Why cheaper wheat hasn’t made bread cheaper">
       <p>There isn’t much wheat in the price to begin with. From {f.high.year} to {f.now.year} the wheat in a pound of bread fell from {cents(f.high.wheat)} to {cents(f.now.wheat)}. Even if stores had passed on all of it, bread would be only {cents(f.high.wheat - f.now.wheat)} cheaper.</p>
       <p>In practice they pass on part of it. A {external('https://www.ers.usda.gov/amber-waves/2011/june/food-commodity-cost-pass-through', 'USDA study')} of prices from 2000 to 2008 found that bread took on 16% to 21% of a typical change in the price of flour, mostly within four months.</p>
-    </section>
-    <section className="insight-notes">
-      <SectionHeading>About the data</SectionHeading>
-      <ul>
-        <li>Sources: USDA {external('https://www.ers.usda.gov/data-products/price-spreads-from-farm-to-consumer', 'price spreads from farm to consumer')} for the wheat in bread. BLS for prices of {external('https://fred.stlouisfed.org/series/APU0000702111', 'white bread')}, {external('https://fred.stlouisfed.org/series/WPU0121', 'wheat')}, {external('https://fred.stlouisfed.org/series/WPU057303', 'diesel')}, {external('https://fred.stlouisfed.org/series/PCU484121484121', 'trucking')}, industrial {external('https://fred.stlouisfed.org/series/WPU0553', 'natural gas')} and {external('https://fred.stlouisfed.org/series/WPU0543', 'electricity')}, for {external('https://data.bls.gov/timeseries/CEU3231180008', 'bakery pay')}, and for {external('https://fred.stlouisfed.org/series/CPIAUCNS', 'overall inflation')}.</li>
-        <li>USDA counts 0.6 pounds of flour in a pound of bread and values its wheat at the price farmers get, less what mills earn from bran and other by-products. Milling and baking are part of everything else.</li>
-        <li>The yearly figures end in {f.now.year}. Wheat has cost more on average in 2026, which would put its share at about 3% again.</li>
-        <li>The cost chart shows how much each price rose, not how much it added to a loaf. USDA doesn’t publish that split for bread.</li>
-        <li>Bakery pay covers production workers at bakeries and tortilla makers, up to {longMonth(b.costs.find((c) => c.key === 'pay').month)}. The latest producer prices are preliminary.</li>
-        <li>BLS published no bread price for October 2025 because of the government shutdown, so the line joins September to November.</li>
-      </ul>
-    </section>
+    </InsightContext>
+   <AboutData>
+      <li>Sources: USDA {external('https://www.ers.usda.gov/data-products/price-spreads-from-farm-to-consumer', 'price spreads from farm to consumer')} for the wheat in bread. BLS for prices of {external('https://fred.stlouisfed.org/series/APU0000702111', 'white bread')}, {external('https://fred.stlouisfed.org/series/WPU0121', 'wheat')}, {external('https://fred.stlouisfed.org/series/WPU057303', 'diesel')}, {external('https://fred.stlouisfed.org/series/PCU484121484121', 'trucking')}, industrial {external('https://fred.stlouisfed.org/series/WPU0553', 'natural gas')} and {external('https://fred.stlouisfed.org/series/WPU0543', 'electricity')}, for {external('https://data.bls.gov/timeseries/CEU3231180008', 'bakery pay')}, and for {external('https://fred.stlouisfed.org/series/CPIAUCNS', 'overall inflation')}.</li>
+      <li>USDA counts 0.6 pounds of flour in a pound of bread and values its wheat at the price farmers get, less what mills earn from bran and other by-products. Milling and baking are part of everything else.</li>
+      <li>The yearly figures end in {f.now.year}. Wheat has cost more on average in 2026, which would put its share at about 3% again.</li>
+      <li>The cost chart shows how much each price rose, not how much it added to a loaf. USDA doesn’t publish that split for bread.</li>
+      <li>Bakery pay covers production workers at bakeries and tortilla makers, up to {longMonth(b.costs.find((c) => c.key === 'pay').month)}. The latest producer prices are preliminary.</li>
+      <li>BLS published no bread price for October 2025 because of the government shutdown, so the line joins September to November.</li>
+    </AboutData>
   </>;
 }

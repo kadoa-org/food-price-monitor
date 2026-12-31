@@ -252,7 +252,6 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,su
    subheadings. */
 .insight-prose{max-width:640px;margin:8px 0 40px}
 /* About the data under an insight's cards: what is behind the numbers and how they are measured, as a list. */
-.insight-notes{margin:60px 0 0;max-width:760px}.insight-notes ul{margin:0;padding-left:20px}.insight-notes li{margin:0 0 15px;line-height:1.45}
 .insight-prose h2{font-size:24px;line-height:1.25;margin:0 0 15px}
 .insight-prose h3{font-size:19px;line-height:1.3;margin:20px 0 5px}
 .insight-prose p{font-size:19px;line-height:1.5;margin:0 0 15px}
@@ -260,11 +259,9 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,su
 /* The tab panel keeps a 560 px minimum so tabs do not jump; the candy charts have no filters above them, so they take the room. */
 .chart--candy{--chart-height:440px}
 @media (max-width:640px){.chart--candy{--chart-height:340px}}
-.insight-cards{list-style:none;margin:24px 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:20px}
-.insight-card{background:#f3f2f1;padding:20px 20px 4px;border-top:4px solid #1d70b8}.insight-card__title{font-size:24px;line-height:1.25;margin:0 0 12px}.insight-card__title a{color:#1d70b8}.insight-card__desc{margin:0 0 16px}
 
 /* Running text keeps to about 640px, so lines stay short on a wide screen. */
-.insight-notes,.chart-panel-card__desc,.section-heading__desc{max-width:640px}
+.chart-panel-card__desc,.section-heading__desc{max-width:640px}
 .mix-chart__legend{display:flex;align-items:center;gap:8px;margin:0 0 12px;font-size:14px}.mix-chart__legend .mix-chart__dot{position:static;transform:none;margin-left:12px}.mix-chart__legend .mix-chart__dot:first-child{margin-left:0}
 .mix-chart__dot{position:absolute;top:50%;width:12px;height:12px;border-radius:50%;transform:translate(-50%,-50%);display:inline-block}.mix-chart__dot--same{background:#12436d}.mix-chart__dot--paid{background:#d4351c}
 .mix-chart__link{position:absolute;top:50%;height:2px;margin-top:-1px;background:#b1b4b6}
@@ -428,7 +425,6 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,su
   .topic-card__figure{grid-column:2;grid-row:1/3;max-width:155px;margin:0;font-size:21px;justify-content:flex-end;align-content:start;gap:2px 6px}
   .topic-card__note{white-space:nowrap}}
 /* Insight pages: a text section in one reading column. */
-.insight-reasons{max-width:640px;margin-bottom:60px}.insight-reasons p{margin:0;font-size:19px;line-height:1.5}
 .price-bars{display:flex;gap:24px;height:360px;padding:30px 0 0}.price-bars__year{flex:1;display:flex;flex-direction:column;min-width:0}
 .price-bars__pair{flex:1;display:flex;align-items:flex-end;gap:4px;border-bottom:1px solid var(--dk-faint,#b1b4b6)}.price-bars__pair>span{position:relative;flex:1}
 .price-bars b{position:absolute;left:50%;bottom:100%;transform:translateX(-50%);font-size:14px;line-height:22px;font-weight:400;color:var(--dk-ink,#0b0c0c)}

@@ -1,12 +1,12 @@
 import React, { useEffect, useState } from 'react';
-import { Button, DataTable, GitHubButton, LiveBadge, NavBar, PhaseBanner, SearchInput, Section, SiteFooter, SiteHeader, Tag } from './kit';
+import { AboutData, Button, DataTable, GitHubButton, InsightContext, LiveBadge, NavBar, PhaseBanner, SearchInput, Section, SiteFooter, SiteHeader, Tag } from './kit';
 import CommandPalette from './CommandPalette';
-import { BASE, HOME, addDays, midpoint, download, closestSeries, fileUrl, seriesUrl, dateLabel, families, fiveYears, gapNote, money, monthLabel, number, pctLabel, quote, quoteShort, reports, shortMarket, sourceLink, summarize, unitLabel } from './model.mjs';
+import { BASE, HOME, addDays, midpoint, download, closestSeries, fileUrl, seriesUrl, dateLabel, families, fiveYears, gapNote, longDate, money, monthLabel, number, pctLabel, quote, quoteShort, reports, shortMarket, sourceLink, summarize, unitLabel } from './model.mjs';
 import { headlineDate, headlineSentence, perUnit, perUnitLabel, perUnitQuote, priceName, priceStatus } from './headline.mjs';
 import { NATIONAL_SOURCE } from './national.mjs';
 import PriceChart from './PriceChart';
 import ComparisonChart, { COMPARISON_COLOURS } from './ComparisonChart';
-import { ChangeTag, ChartCard, FilterSelect, KeyFigures, SectionHeading, ShowMore } from './Figures';
+import { ChangeTag, ChartCard, FilterSelect, KeyFigures, ShowMore } from './Figures';
 import LineChart from './LineChart';
 import { StapleChart, StapleRanking, monthTime, stapleScales } from './StaplesChart';
 import EvidenceDialog from './EvidenceDialog';
@@ -143,7 +143,7 @@ function Overview({ page }) {
     </TopicSection>
     <TopicSection title="Market news"><NewsList items={page.news.slice(0, 6)} compact /></TopicSection>
     <TopicSection title="Latest insights" href={`${BASE}/insights`}>
-      <ul className="topic-cards">{page.insights.map((i) => <li className="topic-card" key={i.slug}><h3 className="topic-card__title"><a href={`${BASE}/insights/${i.slug}`}>{i.title}</a></h3><p className="topic-card__desc">{i.summary}</p></li>)}</ul>
+      <ul className="insight-list">{page.insights.map((i) => <li key={i.slug}><h3 className="insight-list__title"><a href={`${BASE}/insights/${i.slug}`}>{i.title}</a></h3><p className="insight-list__summary">{i.summary}</p>{i.published && <p className="insight-list__date">{longDate(i.published)}</p>}</li>)}</ul>
     </TopicSection>
   </>;
 }
@@ -477,11 +477,11 @@ function Candy({ page }) {
     <p className="candy-more"><a href={`${BASE}/insights/candy-prices`}>Why candy pulled away from inflation in 2023</a></p>
   </>;
 }
-// ── Insights: an index of cards (the energy and congress monitors' layout), and one page per analysis.
+// ── Insights: a news list, and one page per analysis.
 function InsightsIndex({ page }) {
   return <>
-    <div className="title-block"><h1 className="dk-h1">Insights</h1><p className="lede">Analysis built on the monitor's USDA and BLS data.</p></div>
-    <ul className="insight-cards">{page.insights.map((i) => <li className="insight-card" key={i.slug}><h2 className="insight-card__title"><a href={`${BASE}/insights/${i.slug}`}>{i.title}</a></h2><p className="insight-card__desc">{i.summary}</p></li>)}</ul>
+    <div className="title-block"><h1 className="dk-h1">Insights</h1><p className="lede">What food costs in the US, and what drives the prices.</p></div>
+    <ul className="insight-list">{page.insights.map((i) => <li key={i.slug}><h2 className="insight-list__title"><a href={`${BASE}/insights/${i.slug}`}>{i.title}</a></h2><p className="insight-list__summary">{i.summary}</p>{i.published && <p className="insight-list__date">{longDate(i.published)}</p>}</li>)}</ul>
   </>;
 }
 // Each insight page has its own view; the data build gives each only the data it needs.
@@ -541,18 +541,15 @@ function ProteinInsight({ page }) {
       description={`US prices, ${monthYear(p.month)}, cheapest first. Outlined bars are estimated prices.`}
       tabs={[{ label: 'Chart', content: <ShowMore total={p.rows.length} initial={20} noun="foods">{(n) => <ProteinRanking rows={p.rows.slice(0, n)} max={p.rows.slice(0, n).at(-1).cost} />}</ShowMore> }]}
     />
-    <section className="insight-notes">
-      <SectionHeading>About the data</SectionHeading>
-      <ul>
-        <li>Sources: BLS {external('https://www.bls.gov/cpi/factsheets/average-prices.htm', 'average prices')}, USDA {external('https://www.ers.usda.gov/data-products/purchase-to-plate', 'Purchase to Plate')} store prices for 2017 and 2018, USDA {external('https://www.ers.usda.gov/data-products/fruit-and-vegetable-prices', 'vegetable prices')} for lentils, and USDA {external('https://fdc.nal.usda.gov/', 'FoodData Central')} for protein and calories.</li>
-        <li>Protein is measured in the food as eaten: beans, lentils, pasta, rice and oatmeal are cooked in water, meat and fish are cooked without the bone, and textured soy protein is soaked.</li>
-        <li>Filled dots use the current BLS national average price. BLS does not price the foods with hollow dots, so their USDA store price is moved to today with the price index for that type of food.</li>
-        <li>Estimates tend to run high. Tested on {p.check.foods.length} foods that BLS also prices, they landed between {signed(near[0].gap)} and {signed(near.at(-1).gap)} the BLS price{far.length ? `, and at more than double it for ${andList(far.map((f) => f.name.toLowerCase()))}` : ''}, with a median of {signed(p.check.median)}.</li>
-        <li>These are average prices, so sales, store brands and bulk packs can cost much less.</li>
-        <li>Protein quality is not adjusted for. Most plant proteins hold less of one or more essential amino acids than meat, eggs, dairy or soy.</li>
-        <li>Protein powder, tempeh and seitan are left out because no public national price covers them on their own.</li>
-      </ul>
-    </section>
+    <AboutData>
+      <li>Sources: BLS {external('https://www.bls.gov/cpi/factsheets/average-prices.htm', 'average prices')}, USDA {external('https://www.ers.usda.gov/data-products/purchase-to-plate', 'Purchase to Plate')} store prices for 2017 and 2018, USDA {external('https://www.ers.usda.gov/data-products/fruit-and-vegetable-prices', 'vegetable prices')} for lentils, and USDA {external('https://fdc.nal.usda.gov/', 'FoodData Central')} for protein and calories.</li>
+      <li>Protein is measured in the food as eaten: beans, lentils, pasta, rice and oatmeal are cooked in water, meat and fish are cooked without the bone, and textured soy protein is soaked.</li>
+      <li>Filled dots use the current BLS national average price. BLS does not price the foods with hollow dots, so their USDA store price is moved to today with the price index for that type of food.</li>
+      <li>Estimates tend to run high. Tested on {p.check.foods.length} foods that BLS also prices, they landed between {signed(near[0].gap)} and {signed(near.at(-1).gap)} the BLS price{far.length ? `, and at more than double it for ${andList(far.map((f) => f.name.toLowerCase()))}` : ''}, with a median of {signed(p.check.median)}.</li>
+      <li>These are average prices, so sales, store brands and bulk packs can cost much less.</li>
+      <li>Protein quality is not adjusted for. Most plant proteins hold less of one or more essential amino acids than meat, eggs, dairy or soy.</li>
+      <li>Protein powder, tempeh and seitan are left out because no public national price covers them on their own.</li>
+    </AboutData>
   </>;
 }
 // ── Food value: the calories and grams of protein a dollar buys at Trader Joe's.
@@ -589,18 +586,15 @@ function FoodValueInsight({ page }) {
       description={`Trader Joe's website prices, ${monthYear(v.month)}, cheapest first. ${calories(DAY)} calories is the daily reference on US food labels.`}
       tabs={[{ label: 'Chart', content: <ShowMore total={v.rows.length} initial={20} noun="foods">{(n) => <DayRanking rows={v.rows.slice(0, n)} max={v.rows.slice(0, n).at(-1).day} />}</ShowMore> }]}
     />
-    <section className="insight-notes">
-      <SectionHeading>About the data</SectionHeading>
-      <ul>
-        <li>Sources: prices, package sizes and Nutrition Facts from {external('https://www.traderjoes.com/home/products/category/food-8', "Trader Joe's website")}, collected with Kadoa in {monthYear(v.month)}, and USDA {external('https://fdc.nal.usda.gov/', 'FoodData Central')} for the {v.rows.filter((r) => r.usda).length} foods on the chart that the site lists without Nutrition Facts, such as flour, potatoes and bananas.</li>
-        <li>Prices are those shown for the store in {v.store}, and Trader Joe's prices can differ from state to state.</li>
-        <li>The chart shows the cheapest plain version of each food that the site lists, plus a few of the store's best known products, so the eggs are pasture raised and the chicken breast is organic.</li>
-        <li>Calories and protein are counted for the food as sold: rice, pasta and lentils dry, and meat raw, with the fat that would cook out.</li>
-        <li>{calories(v.products.length)} of the {calories(v.listed)} products on the site are in the table; the others have no Nutrition Facts, have no calories, are sold with the bone, or have a label that does not match the package size.</li>
-        <li>Labels round their figures, and protein listed as less than 1 gram counts as none.</li>
-        <li>Cheap calories are not a diet: the chart leaves out vitamins, fibre and protein quality. The {external(`${BASE}/insights/${PROTEIN_SLUG}`, 'protein insight')} compares protein at national average prices.</li>
-      </ul>
-    </section>
+    <AboutData>
+      <li>Sources: prices, package sizes and Nutrition Facts from {external('https://www.traderjoes.com/home/products/category/food-8', "Trader Joe's website")}, collected with Kadoa in {monthYear(v.month)}, and USDA {external('https://fdc.nal.usda.gov/', 'FoodData Central')} for the {v.rows.filter((r) => r.usda).length} foods on the chart that the site lists without Nutrition Facts, such as flour, potatoes and bananas.</li>
+      <li>Prices are those shown for the store in {v.store}, and Trader Joe's prices can differ from state to state.</li>
+      <li>The chart shows the cheapest plain version of each food that the site lists, plus a few of the store's best known products, so the eggs are pasture raised and the chicken breast is organic.</li>
+      <li>Calories and protein are counted for the food as sold: rice, pasta and lentils dry, and meat raw, with the fat that would cook out.</li>
+      <li>{calories(v.products.length)} of the {calories(v.listed)} products on the site are in the table; the others have no Nutrition Facts, have no calories, are sold with the bone, or have a label that does not match the package size.</li>
+      <li>Labels round their figures, and protein listed as less than 1 gram counts as none.</li>
+      <li>Cheap calories are not a diet: the chart leaves out vitamins, fibre and protein quality. The {external(`${BASE}/insights/${PROTEIN_SLUG}`, 'protein insight')} compares protein at national average prices.</li>
+    </AboutData>
   </>;
 }
 // ── Fast food calories: every item on the chains' menus today, and the dishes sold in both 2017 and now.
@@ -646,18 +640,15 @@ function MenuInsight({ page }) {
         ]} /> },
       ]}
     />
-    <section className="insight-notes">
-      <SectionHeading>About the data</SectionHeading>
-      <ul>
-        <li>Sources: the US nutrition pages of {m.menus.map((c, i) => <React.Fragment key={c.name}>{i ? (i === m.menus.length - 1 ? ' and ' : ', ') : ''}{external(c.source, c.name)}</React.Fragment>)}, and {external('https://data.cityofnewyork.us/Health/MenuStat/qgc5-ecnb', 'MenuStat')} for January 2017.</li>
-        <li>Combos, kids' meals, family sizes, orders of 15 or more pieces, sauces and toppings are left out.</li>
-        <li>Drinks are shown in one size, usually medium, without beer and wine, and those with under 5 calories are left out. Shakes and frozen treats count as desserts and are shown in every size a chain lists.</li>
-        {subway && <li>Subway's guide lists no drinks. Its footlongs are counted as two 6-inch servings, as the guide says to, which raises its median. KFC sells single pieces of chicken as mains, which lowers its own.</li>}
-        {m.menus.some((c) => c.name === 'Jack in the Box') && <li>Six Jack in the Box breakfast dishes, such as the Supreme Croissant, are left out because its nutrition guide and its product pages give very different calories.</li>}
-        <li>The comparison with 2017 leaves out items where cheese, dressing or syrup seems to be counted in only one of the two years: all of Subway, salads at Chick-fil-A and Wendy's, pancakes, French toast sticks and McDonald's Big Breakfast. Jack's Spicy Chicken and the Homestyle Ranch Chicken Club at Jack in the Box are out too, because the chain's own figures for them do not agree.</li>
-        <li>A change can come from a new recipe, a new portion size or a new lab analysis. The chains do not say which.</li>
-      </ul>
-    </section>
+    <AboutData>
+      <li>Sources: the US nutrition pages of {m.menus.map((c, i) => <React.Fragment key={c.name}>{i ? (i === m.menus.length - 1 ? ' and ' : ', ') : ''}{external(c.source, c.name)}</React.Fragment>)}, and {external('https://data.cityofnewyork.us/Health/MenuStat/qgc5-ecnb', 'MenuStat')} for January 2017.</li>
+      <li>Combos, kids' meals, family sizes, orders of 15 or more pieces, sauces and toppings are left out.</li>
+      <li>Drinks are shown in one size, usually medium, without beer and wine, and those with under 5 calories are left out. Shakes and frozen treats count as desserts and are shown in every size a chain lists.</li>
+      {subway && <li>Subway's guide lists no drinks. Its footlongs are counted as two 6-inch servings, as the guide says to, which raises its median. KFC sells single pieces of chicken as mains, which lowers its own.</li>}
+      {m.menus.some((c) => c.name === 'Jack in the Box') && <li>Six Jack in the Box breakfast dishes, such as the Supreme Croissant, are left out because its nutrition guide and its product pages give very different calories.</li>}
+      <li>The comparison with 2017 leaves out items where cheese, dressing or syrup seems to be counted in only one of the two years: all of Subway, salads at Chick-fil-A and Wendy's, pancakes, French toast sticks and McDonald's Big Breakfast. Jack's Spicy Chicken and the Homestyle Ranch Chicken Club at Jack in the Box are out too, because the chain's own figures for them do not agree.</li>
+      <li>A change can come from a new recipe, a new portion size or a new lab analysis. The chains do not say which.</li>
+    </AboutData>
   </>;
 }
 // ── Shrinkflation report: what smaller packs added to each packaged category's price rise since 2019 (BLS), GAO's
@@ -697,17 +688,14 @@ function ShrinkInsight({ page }) {
       description={`Downsizing peaked in ${peak.year} (${peak.down} items), fell in 2020 and 2021, and rose again from 2022. Since 2021, about ${Math.round(s.downPerUp)} products have shrunk for every one that grew.`}
       tabs={[{ label: 'Chart', content: <><SizeChanges rows={s.counts} label="Number of downsized and upsized products in the BLS consumer price index sample each year since 2015" />{latest.partial && <p className="chart-note">* {latest.year} through {monthYear(latest.through)}.</p>}</> }]}
     />
-    <section className="insight-notes">
-      <SectionHeading>About the data</SectionHeading>
-      <ul>
-        <li>Sources: the BLS consumer price index and its {external(BLS_URL, 'research index without product size changes')}, and GAO's {external(GAO_URL, 'July 2025 report on shrinkflation')}, which used NielsenIQ checkout data.</li>
-        <li>Shrinkflation is already in official inflation: when a product in the CPI sample shrinks, BLS records its price per ounce or per sheet.</li>
-        <li>What smaller packs added is the published index minus the research index; it is net, so products that grew pull it the other way.</li>
-        <li>Goods sold by weight (meat, fish, eggs, fruit and vegetables) are left out, and categories where size changes moved the price by less than half a point are not ranked.</li>
-        <li>GAO counts a product as downsized when a smaller size (by up to 20%) replaced the old one at a higher price per unit.</li>
-        <li>The BLS sample is not designed to measure how often products change size, so the yearly counts show direction rather than frequency, and changes in recipe or quality are not measured.</li>
-      </ul>
-    </section>
+    <AboutData>
+      <li>Sources: the BLS consumer price index and its {external(BLS_URL, 'research index without product size changes')}, and GAO's {external(GAO_URL, 'July 2025 report on shrinkflation')}, which used NielsenIQ checkout data.</li>
+      <li>Shrinkflation is already in official inflation: when a product in the CPI sample shrinks, BLS records its price per ounce or per sheet.</li>
+      <li>What smaller packs added is the published index minus the research index; it is net, so products that grew pull it the other way.</li>
+      <li>Goods sold by weight (meat, fish, eggs, fruit and vegetables) are left out, and categories where size changes moved the price by less than half a point are not ranked.</li>
+      <li>GAO counts a product as downsized when a smaller size (by up to 20%) replaced the old one at a higher price per unit.</li>
+      <li>The BLS sample is not designed to measure how often products change size, so the yearly counts show direction rather than frequency, and changes in recipe or quality are not measured.</li>
+    </AboutData>
   </>;
 }
 // ── Thanksgiving: what a frozen turkey costs wholesale against what grocery ads sell it for, week by week, then the
@@ -795,18 +783,15 @@ function TurkeyInsight({ page }) {
         ]} /> },
       ]}
     />
-    <section className="insight-notes">
-      <SectionHeading>About the data</SectionHeading>
-      <ul>
-        <li>Sources: USDA's {external('https://mymarketnews.ams.usda.gov/viewReport/3647', 'national turkey report')} and its grocery ad surveys for {AD_REPORTS.map(([href, name], i) => <React.Fragment key={name}>{i ? (i === AD_REPORTS.length - 1 ? ' and ' : ', ') : ''}{external(href, name)}</React.Fragment>)}.</li>
-        <li>Wholesale is a frozen Grade A turkey hen of 8 to 16 lb at the plant, before freight, which would widen the gap; it is the price USDA forecasts at a record $1.76 a pound on average for 2026, and toms of 16 to 24 lb trade within a few cents of it.</li>
-        <li>The wholesale figure averages the weeks with trades in the {WHOLESALE_WEEKS} weeks to the compared week; the table has every week's price.</li>
-        <li>The wholesale report covers negotiated trades only; much turkey is sold under contract, so a store's own cost can differ.</li>
-        <li>Ad prices are store-weighted averages of advertised prices, not shelf prices; the table marks weeks with fewer than {number(MIN_TURKEY_STORES)} stores advertising frozen turkey, or with no wholesale trades.</li>
-        <li>Each food in the grocery ad chart is one product, the same pack in both years, compared at the same number of days before Thanksgiving; our data starts in September 2024.</li>
-        {fb && <li>The {external(fb.url, "Farm Bureau's survey")} is volunteer shoppers' shelf prices from the {fb.collected}; it is informal, not a statistical sample. Ad prices are the week ending {longDay(t.latest)}. BLS {external(BLS_PRICES, 'average prices')} and the food-at-home index are {longMonth(fb.blsMonth)} against a year earlier, the latest month with a year-earlier price since BLS priced nothing in October 2025. BLS does not price dinner rolls, so white bread stands in.</li>}
-      </ul>
-    </section>
+    <AboutData>
+      <li>Sources: USDA's {external('https://mymarketnews.ams.usda.gov/viewReport/3647', 'national turkey report')} and its grocery ad surveys for {AD_REPORTS.map(([href, name], i) => <React.Fragment key={name}>{i ? (i === AD_REPORTS.length - 1 ? ' and ' : ', ') : ''}{external(href, name)}</React.Fragment>)}.</li>
+      <li>Wholesale is a frozen Grade A turkey hen of 8 to 16 lb at the plant, before freight, which would widen the gap; it is the price USDA forecasts at a record $1.76 a pound on average for 2026, and toms of 16 to 24 lb trade within a few cents of it.</li>
+      <li>The wholesale figure averages the weeks with trades in the {WHOLESALE_WEEKS} weeks to the compared week; the table has every week's price.</li>
+      <li>The wholesale report covers negotiated trades only; much turkey is sold under contract, so a store's own cost can differ.</li>
+      <li>Ad prices are store-weighted averages of advertised prices, not shelf prices; the table marks weeks with fewer than {number(MIN_TURKEY_STORES)} stores advertising frozen turkey, or with no wholesale trades.</li>
+      <li>Each food in the grocery ad chart is one product, the same pack in both years, compared at the same number of days before Thanksgiving; our data starts in September 2024.</li>
+      {fb && <li>The {external(fb.url, "Farm Bureau's survey")} is volunteer shoppers' shelf prices from the {fb.collected}; it is informal, not a statistical sample. Ad prices are the week ending {longDay(t.latest)}. BLS {external(BLS_PRICES, 'average prices')} and the food-at-home index are {longMonth(fb.blsMonth)} against a year earlier, the latest month with a year-earlier price since BLS priced nothing in October 2025. BLS does not price dinner rolls, so white bread stands in.</li>}
+    </AboutData>
   </>;
 }
 // ── Grocery prices since October 2019 against overall inflation. First the whole basket over time, then every one of
@@ -927,17 +912,14 @@ function InflationRanking({ rows, inflation, share = false, note }) {
   </div>;
 }
 function FoodInflationAbout() {
-  return <section className="insight-notes">
-    <SectionHeading>About the data</SectionHeading>
-    <ul>
-      <li>Grocery prices are the CPI for food at home, which BLS builds from 53 food categories, each weighted by what households spend on it. That weighting is why the count of categories above or below inflation matters less than their share of spending.</li>
-      <li>Shares of spending are from the BLS table of relative importance for December 2025, the weights for 2026. Weights change each year, so over seven years the index gives slightly different weights than these.</li>
-      <li>Single foods are BLS {external(BLS_PRICES, 'average prices')} for the US city average, every food priced in both October 2019 and October 2026. BLS does not publish average prices for some foods, apples and oranges among them, in both months; their categories are in the chart above. Beef is shown as ground beef and all steaks, BLS's totals across the nine cuts it prices.</li>
-      <li>An average price and a CPI category can tell different stories. The CPI follows the same products in the same stores over time and adjusts when one is replaced, so a shift in what is on the shelf does not move it. An average price is the plain average of what BLS priced that month, so a move toward pricier brands, smaller packages or specialty products raises it on top of real price changes. That is why coffee's average price more than doubled while the CPI for coffee rose by about half. BLS cautions against reading average prices as a replacement for the index. The last chart splits the two: the average price's rise is the CPI category's rise times a gap, which also includes any difference in what the two cover. Butter and lemons are left out of it, as their CPI categories are mostly margarine and oranges.</li>
-      <li>Overall inflation is the CPI for all items over the same months. A food that rose less than inflation got cheaper in real terms, although its price went up. All figures are before adjusting for inflation and not seasonally adjusted; October is compared with October to keep seasonal foods comparable.</li>
-      <li>These are national averages. Prices differ by region, store and brand, so a price in one store can be well above the average.</li>
-    </ul>
-  </section>;
+  return <AboutData>
+    <li>Grocery prices are the CPI for food at home, which BLS builds from 53 food categories, each weighted by what households spend on it. That weighting is why the count of categories above or below inflation matters less than their share of spending.</li>
+    <li>Shares of spending are from the BLS table of relative importance for December 2025, the weights for 2026. Weights change each year, so over seven years the index gives slightly different weights than these.</li>
+    <li>Single foods are BLS {external(BLS_PRICES, 'average prices')} for the US city average, every food priced in both October 2019 and October 2026. BLS does not publish average prices for some foods, apples and oranges among them, in both months; their categories are in the chart above. Beef is shown as ground beef and all steaks, BLS's totals across the nine cuts it prices.</li>
+    <li>An average price and a CPI category can tell different stories. The CPI follows the same products in the same stores over time and adjusts when one is replaced, so a shift in what is on the shelf does not move it. An average price is the plain average of what BLS priced that month, so a move toward pricier brands, smaller packages or specialty products raises it on top of real price changes. That is why coffee's average price more than doubled while the CPI for coffee rose by about half. BLS cautions against reading average prices as a replacement for the index. The last chart splits the two: the average price's rise is the CPI category's rise times a gap, which also includes any difference in what the two cover. Butter and lemons are left out of it, as their CPI categories are mostly margarine and oranges.</li>
+    <li>Overall inflation is the CPI for all items over the same months. A food that rose less than inflation got cheaper in real terms, although its price went up. All figures are before adjusting for inflation and not seasonally adjusted; October is compared with October to keep seasonal foods comparable.</li>
+    <li>These are national averages. Prices differ by region, store and brand, so a price in one store can be well above the average.</li>
+ </AboutData>;
 }
 // ── October 2026 food prices: the month's change in the CPI release's food indexes, then the same ten staples as the
 // home page since August 2019, each with its own change over the month.
@@ -1005,15 +987,12 @@ function GroceryRanking({ ranking }) {
   </ol>;
 }
 function GroceryAbout() {
-  return <section className="insight-notes">
-    <SectionHeading>About the data</SectionHeading>
-    <ul>
-      <li>The month's changes are from the BLS {external(BLS_RELEASE, 'consumer price index')} release for October 2026: the food indexes, seasonally adjusted, as BLS reports changes over a month. BLS does not adjust limited service meals (fast food and takeout).</li>
-      <li>Food prices are BLS {external(BLS_PRICES, 'average prices')} for the US city average, the same ten foods as the home page: the ones with the largest weight in the Consumer Price Index that BLS also prices on its own. They are not seasonally adjusted, so a price's change in the month can differ from its index. Chicken is whole chicken; cheese is cheddar.</li>
-      <li>BLS collected no prices in October 2025, during the federal shutdown, so it publishes no 12-month change for October 2026. The longer view compares with September 2025, 13 months.</li>
-      <li>Prices are not adjusted for inflation.</li>
-    </ul>
-  </section>;
+  return <AboutData>
+    <li>The month's changes are from the BLS {external(BLS_RELEASE, 'consumer price index')} release for October 2026: the food indexes, seasonally adjusted, as BLS reports changes over a month. BLS does not adjust limited service meals (fast food and takeout).</li>
+    <li>Food prices are BLS {external(BLS_PRICES, 'average prices')} for the US city average, the same ten foods as the home page: the ones with the largest weight in the Consumer Price Index that BLS also prices on its own. They are not seasonally adjusted, so a price's change in the month can differ from its index. Chicken is whole chicken; cheese is cheddar.</li>
+    <li>BLS collected no prices in October 2025, during the federal shutdown, so it publishes no 12-month change for October 2026. The longer view compares with September 2025, 13 months.</li>
+    <li>Prices are not adjusted for inflation.</li>
+ </AboutData>;
 }
 function CandyInsight({ page }) {
   const c = page.candy;
@@ -1058,15 +1037,12 @@ function CandyInsight({ page }) {
 // What is behind the rise, one source link per point, then how the index is measured. Researched 14 Oct 2026; the
 // figures come from outside the dataset, so they carry their dates.
 function CandyAbout() {
-  return <section className="insight-notes">
-    <SectionHeading>About the data</SectionHeading>
-    <ul>
-      <li><strong>Delayed cocoa shock.</strong> Cocoa prices hit a record in December 2024 and have since fallen by more than half. Makers like Hershey <a href="https://www.sec.gov/Archives/edgar/data/0000047111/000162828026050900/hsy-20260628.htm">buy 3 to 24 months ahead</a>, so those record costs still feed into 2026 prices, after increases of more than 10% in late 2025.</li>
-      <li><strong>Protected US sugar.</strong> World sugar is well below its peak, but <a href="https://www.ers.usda.gov/topics/crops/sugar-and-sweeteners/policy">US import limits</a> keep US sugar near its record: $1.02 a pound in September 2026.</li>
-      <li><strong>Real price rises, not trading up.</strong> BLS <a href="https://www.bls.gov/cpi/questions-and-answers.htm">prices the same products every month</a> and adjusts for smaller packs. The rise is not people buying pricier brands; the same candy costs more.</li>
-      <li>Candy is the BLS consumer price index for candy and chewing gum, all prices the index for all items, both not seasonally adjusted.</li>
-    </ul>
-  </section>;
+  return <AboutData>
+    <li><strong>Delayed cocoa shock.</strong> Cocoa prices hit a record in December 2024 and have since fallen by more than half. Makers like Hershey <a href="https://www.sec.gov/Archives/edgar/data/0000047111/000162828026050900/hsy-20260628.htm">buy 3 to 24 months ahead</a>, so those record costs still feed into 2026 prices, after increases of more than 10% in late 2025.</li>
+    <li><strong>Protected US sugar.</strong> World sugar is well below its peak, but <a href="https://www.ers.usda.gov/topics/crops/sugar-and-sweeteners/policy">US import limits</a> keep US sugar near its record: $1.02 a pound in September 2026.</li>
+    <li><strong>Real price rises, not trading up.</strong> BLS <a href="https://www.bls.gov/cpi/questions-and-answers.htm">prices the same products every month</a> and adjusts for smaller packs. The rise is not people buying pricier brands; the same candy costs more.</li>
+    <li>Candy is the BLS consumer price index for candy and chewing gum, all prices the index for all items, both not seasonally adjusted.</li>
+ </AboutData>;
 }
 // ── Halloween candy: why candy costs more this Halloween, then what it costs. The cost chain carries Chart 1 of the BLS
 // Monthly Labor Review article "Why is candy so expensive these days?" (September 2026) past November 2024, where the
@@ -1208,9 +1184,8 @@ function SugarCard({ c }) {
 // What is behind the chart, one source per point, the BLS article first. External figures carry their dates.
 function HalloweenWhy({ c }) {
   const g = c.figures;
-  return <section className="insight-notes insight-why">
-    <SectionHeading>Why candy still costs more</SectionHeading>
-    <ul>
+  return <InsightContext title="Why candy still costs more">
+    <ul className="dk-notes__list">
       <li><strong>A cocoa shock.</strong> Côte d'Ivoire and Ghana grow over half the world's cocoa. Heat, drought, then heavy rain and crop disease cut world output by more than 13% in the 2023–24 season, and cocoa futures hit a record of $12,565 a ton in December 2024 ({external(BLS_ARTICLE, 'BLS')}). Futures fell to about $2,850 in March 2026 and climbed back to about $5,600 by late October on fears of an El Niño ({external('https://finance.yahoo.com/markets/commodities/articles/where-cocoa-prices-heading-2027-150045403.html', 'Barchart')}).</li>
       <li><strong>Bought ahead.</strong> Candy makers lock in cocoa prices long before the beans reach a bar: Hershey {external('https://www.sec.gov/Archives/edgar/data/0000047111/000162828026050900/hsy-20260628.htm', 'hedges 3 to 24 months ahead')}. Cocoa import prices peaked in {monthLabel(g.cocoa.peak.month)} and are down {Math.round(-g.cocoa.fromPeak)}% since, but what candy makers charge is close to its highest and up {g.makers.year.toFixed(1)}% on a year ago.</li>
       <li><strong>Halloween's turn.</strong> Hershey's 2025 price rise {external('https://www.today.com/today/amp/rcna220791', 'left out Halloween packs')}. In July 2026 it told investors to expect “high single-digit” seasonal price rises in the last quarter of the year ({external('https://www.fool.com/earnings/call-transcripts/2026/07/30/hershey-hsy-q2-2026-earnings-call-transcript/', 'earnings call')}).</li>
@@ -1218,19 +1193,16 @@ function HalloweenWhy({ c }) {
       <li><strong>Protected sugar.</strong> The US sugar program limits imports, so US sugar costs about twice the world price. A drought in Mexico, the largest supplier, cut its shipments to the US in 2023–24 ({external(BLS_ARTICLE, 'BLS')}).</li>
       <li><strong>Smaller packs count as price rises.</strong> BLS adjusts for package size. Downsizing added 2.1% to candy and gum prices from January 2019 to October 2023 ({external(BLS_ARTICLE, 'BLS')}).</li>
     </ul>
-  </section>;
+  </InsightContext>;
 }
 function HalloweenAbout({ h, c }) {
-  return <section className="insight-notes">
-    <SectionHeading>About the data</SectionHeading>
-    <ul>
-      <li>The cost chain follows the BLS Monthly Labor Review article {external(BLS_ARTICLE, '“Why is candy so expensive these days?”')} by Natalie Ho (September 2026), which charts the same four indexes from December 2019 to November 2024.{c && ` Here they run to ${monthLabel(c.month)}.`} Cocoa imports is the import price index for cocoa and cocoa preparations; candy ingredients the producer price index for confectionery materials, such as cocoa products and sweeteners; candy makers' prices the one for confectionery end products. All are not seasonally adjusted.</li>
-      {h && <li>The budget chart starts in September {h.since}, the last year before the price surge. From {h.from} both rose about the same, budgets {Math.round(h.figures.spend)}% and prices {Math.round(h.figures.candy)}%: budgets grew faster in the 2010s and prices caught up after {h.since}. Starting in 2019 or 2021 shows the same gap.</li>}
-      <li>The NRF figures are what adults celebrating Halloween planned to spend on candy, not what they paid at the till. The 2026 survey asked 7,889 adults from September 1 to 9.</li>
-      <li>Candy prices are the BLS consumer price index for candy and chewing gum, not seasonally adjusted. BLS counts a smaller pack at the same price as a price rise.</li>
-      <li>Bag prices are national online prices from one day. Store prices and sales can differ.</li>
-    </ul>
-  </section>;
+  return <AboutData>
+    <li>The cost chain follows the BLS Monthly Labor Review article {external(BLS_ARTICLE, '“Why is candy so expensive these days?”')} by Natalie Ho (September 2026), which charts the same four indexes from December 2019 to November 2024.{c && ` Here they run to ${monthLabel(c.month)}.`} Cocoa imports is the import price index for cocoa and cocoa preparations; candy ingredients the producer price index for confectionery materials, such as cocoa products and sweeteners; candy makers' prices the one for confectionery end products. All are not seasonally adjusted.</li>
+    {h && <li>The budget chart starts in September {h.since}, the last year before the price surge. From {h.from} both rose about the same, budgets {Math.round(h.figures.spend)}% and prices {Math.round(h.figures.candy)}%: budgets grew faster in the 2010s and prices caught up after {h.since}. Starting in 2019 or 2021 shows the same gap.</li>}
+    <li>The NRF figures are what adults celebrating Halloween planned to spend on candy, not what they paid at the till. The 2026 survey asked 7,889 adults from September 1 to 9.</li>
+    <li>Candy prices are the BLS consumer price index for candy and chewing gum, not seasonally adjusted. BLS counts a smaller pack at the same price as a price rise.</li>
+    <li>Bag prices are national online prices from one day. Store prices and sales can differ.</li>
+ </AboutData>;
 }
 function NotFound() {
   return <><div className="title-block"><h1 className="dk-h1">Page not found</h1><p className="lede">This address has no page. The food may be listed under another name.</p></div>
