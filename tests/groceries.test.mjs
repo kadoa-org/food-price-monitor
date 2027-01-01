@@ -44,6 +44,12 @@ test('the headline holds only while food rose and beef and vegetables outpaced g
   expect(groceryHeadline(buildGroceries({ prices, indexes: flat }))).toBe('US food prices in October 2026');
 });
 
+test('grocery CSV keeps category names with commas in one column', () => {
+  const csv = groceriesCsv(buildGroceries({ prices, indexes })).split('\n');
+  expect(csv).toContain('"Meat, poultry, fish and eggs",CUSR0000SAF112,index,0.4,,,,,,');
+  expect(csv).toContain('"Drinks, nonalcoholic",CUSR0000SAF114,index,0.4,,,,,,');
+});
+
 test('a missing month fails loudly, and the CSV carries both comparisons', () => {
   const gap = new Map(prices); gap.set('APU0000702111', new Map([['2019-08', 2], ['2025-09', 2.2]]));
   expect(() => buildGroceries({ prices: gap, indexes })).toThrow('APU0000702111 has no value for 2026-10');
